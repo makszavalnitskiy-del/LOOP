@@ -7,6 +7,11 @@
   "background_color": "#070714",
   "theme_color": "#070714",
   "icons": [
-    { "src": "./assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./assets/loop-icon.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
   ]
 }
