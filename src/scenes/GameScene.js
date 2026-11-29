@@ -1,7 +1,7 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
-import { anchorShadowBridge, resolveBridgeShadow, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
+import { anchorShadowBridge, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
@@ -524,7 +524,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const start = this.level.playerStart;
-    const encounter = this.level.id === 10;
+    const encounter = shouldShowPushiRescue(this.level.id, this.progressData);
     const spawnX = encounter ? 760 : start.x - 55;
     const spawnY = encounter ? this.worldGroundY - 25 : start.y + 21;
     this.pushiDiscovered = !encounter;
