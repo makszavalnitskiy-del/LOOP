@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getHudLayout } from "../src/ui/HudLayout.js";
+import { getHudLayout, getPauseButtonPositions } from "../src/ui/HudLayout.js";
 
 function intervals(layout, width) {
   const items = [
@@ -42,5 +42,17 @@ test("compact desktop HUD keeps every control inside the viewport without overla
     assert.equal(layout.restartVisible, true);
     assert.equal(layout.menuVisible, true);
     intervals(layout, width);
+  }
+});
+
+test("compact pause menu buttons stay inside a 320px landscape viewport", () => {
+  const height = 320;
+  const panelHalf = (height - 24) / 2;
+  const positions = getPauseButtonPositions(height);
+  assert.equal(positions.length, 7);
+  assert.ok(positions[0] - 18 > -panelHalf);
+  assert.ok(positions.at(-1) + 18 < panelHalf);
+  for (let index = 1; index < positions.length; index++) {
+    assert.ok(positions[index] - positions[index - 1] >= 36);
   }
 });
