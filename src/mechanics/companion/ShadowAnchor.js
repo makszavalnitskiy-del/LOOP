@@ -19,3 +19,7 @@ export function resolveBridgeShadow(bridge, now, liveShadow) {
   }
   return liveShadow;
 }
+
+export function shouldShowPushiRescue(levelId, progress = {}) {
+  return Number(levelId) === 10 && !Boolean(progress?.pushiDiscovered);
+}
