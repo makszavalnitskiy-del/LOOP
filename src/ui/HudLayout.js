@@ -30,3 +30,9 @@ export function getHudLayout(width) {
     menuVisible: true
   };
 }
+
+export function getPauseButtonPositions(height) {
+  return Number(height) < 500
+    ? [-108, -68, -28, 12, 52, 88, 124]
+    : [-112, -62, -12, 34, 82, 132, 178];
+}
