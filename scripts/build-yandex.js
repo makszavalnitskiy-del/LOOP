@@ -21,6 +21,8 @@ if (!fs.existsSync(phaserTarget) && fs.existsSync(phaserSource)) {
 }
 const required = [
   "index.html",
+  "site.webmanifest",
+  "assets/app-icon.svg",
   "style.css",
   "src",
   "assets",
@@ -54,7 +56,7 @@ if (missing.length) {
   fs.rmSync(dist, { recursive: true, force: true });
   fs.rmSync(archive, { force: true });
   fs.mkdirSync(dist, { recursive: true });
-  for (const item of ["index.html", "style.css", "src", "assets", "vendor"]) {
+  for (const item of ["index.html", "site.webmanifest", "style.css", "src", "assets", "vendor"]) {
     const source = path.join(root, item);
     const target = path.join(dist, item);
     if (fs.statSync(source).isDirectory()) copyTree(source, target);
