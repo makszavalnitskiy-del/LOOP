@@ -100,7 +100,10 @@ export class GameScene extends Phaser.Scene {
     this.createTouchControls();
     this.createKeyboardControls();
     this.createCollisions();
+    this.createHitboxDebug();
     this.createLevelIntro();
+    this.scale.on("resize", this.handleResize, this);
+    this.handleResize({ width: this.scale.width, height: this.scale.height });
     this.updateAllBridges();
     this.levelStartTime = this.time.now;
     this.soundFX?.setLevelAtmosphere?.(this.levelIndex);
@@ -563,11 +566,11 @@ export class GameScene extends Phaser.Scene {
   createHud() {
     const width = this.scale.width;
     this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(50);
-    const title = this.add.text(26, 22, this.level.title.toUpperCase(), {
+    this.hudTitle = this.add.text(26, 22, this.level.title.toUpperCase(), {
       fontFamily: "Nunito, sans-serif", fontSize: "15px", fontStyle: "900", color: "#e3f7ff",
       shadow: { color: "#5a7cff", blur: 12, fill: true }
     });
-    this.hud.add(title);
+    this.hud.add(this.hudTitle);
     this.objectiveText = this.add.text(26, 47, this.level.texts?.objective ?? this.level.description, {
       fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "800", color: "#8ea5d8"
     });
@@ -578,9 +581,11 @@ export class GameScene extends Phaser.Scene {
         color: "#ffd99a", stroke: "#17102f", strokeThickness: 3
       }).setOrigin(0.5));
     }
-    this.createHudButton(width / 2 - 150, 30, 88, 30, "ПОДСКАЗКА", () => this.showGameplayHint());
+    this.hudButtons = {};
+    this.hudButtons.hint = this.createHudButton(width / 2 - 150, 30, 88, 30, "ПОДСКАЗКА", () => this.showGameplayHint());
     if (this.level.id === 3) {
       this.lampFocusButton = this.createHudButton(width / 2 - 48, 30, 76, 30, "СВЕТ", () => this.toggleLampFocus());
+      this.hudButtons.lamp = this.lampFocusButton;
     }
     this.shadowStatusText = this.add.text(width / 2 + 74, 30, "ПУТЬ 0/" + this.bridges.length, {
       fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "900", color: "#8da8dd"
@@ -592,19 +597,19 @@ export class GameScene extends Phaser.Scene {
       align: "center", wordWrap: { width: Math.min(720, width - 48) }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(58).setAlpha(0);
     this.hud.add(this.hintText);
-    this.createHudButton(width - 310, 30, 76, 30, "РЕСТАРТ", () => this.restartLevel());
-    this.createHudButton(width - 222, 30, 68, 30, "МЕНЮ", () => this.returnToMenu());
-    this.createHudButton(width - 140, 30, 76, 30, "ПАУЗА", () => this.togglePause());
-    this.muteHudButton = this.createHudButton(width - 54, 30, 72, 30, this.getMuteLabel(), () => {
+    this.hudButtons.restart = this.createHudButton(width - 310, 30, 76, 30, "РЕСТАРТ", () => this.restartLevel());
+    this.hudButtons.menu = this.createHudButton(width - 222, 30, 68, 30, "МЕНЮ", () => this.returnToMenu());
+    this.hudButtons.pause = this.createHudButton(width - 140, 30, 76, 30, "ПАУЗА", () => this.togglePause());
+    this.muteHudButton = this.hudButtons.mute = this.createHudButton(width - 54, 30, 72, 30, this.getMuteLabel(), () => {
       this.soundFX?.toggleMute?.();
       this.muteHudButton?.label.setText(this.getMuteLabel());
     });
   }
 
   createHudButton(x, y, width, height, label, callback) {
-    const visual = this.add.graphics();
-    visual.fillStyle(0x171e48, 0.92); visual.fillRoundedRect(x - width / 2, y - height / 2, width, height, 8);
-    visual.lineStyle(1, 0x6e91e8, 0.68); visual.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 8);
+    const visual = this.add.graphics().setPosition(x, y);
+    visual.fillStyle(0x171e48, 0.92); visual.fillRoundedRect(-width / 2, -height / 2, width, height, 8);
+    visual.lineStyle(1, 0x6e91e8, 0.68); visual.strokeRoundedRect(-width / 2, -height / 2, width, height, 8);
     const text = this.add.text(x, y, label, {
       fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "900", color: "#e6faff"
     }).setOrigin(0.5);
@@ -617,7 +622,34 @@ export class GameScene extends Phaser.Scene {
     zone.on("pointerover", () => text.setColor("#78edff"));
     zone.on("pointerout", () => text.setColor("#e6faff"));
     this.hud.add([visual, text, zone]);
-    return { visual, label: text, zone };
+    return { visual, label: text, zone, width, height };
+  }
+
+  positionHudButton(button, x, y) {
+    if (!button) return;
+    button.visual.setPosition(x, y);
+    button.label.setPosition(x, y);
+    button.zone.setPosition(x, y);
+  }
+
+  handleResize(gameSize) {
+    const width = Math.max(320, gameSize?.width ?? this.scale.width);
+    const height = Math.max(240, gameSize?.height ?? this.scale.height);
+    this.cameras.main.setViewport(0, 0, width, height);
+    this.positionHudButton(this.hudButtons?.hint, width / 2 - 150, 30);
+    this.positionHudButton(this.hudButtons?.lamp, width / 2 - 48, 30);
+    this.positionHudButton(this.hudButtons?.restart, width - 310, 30);
+    this.positionHudButton(this.hudButtons?.menu, width - 222, 30);
+    this.positionHudButton(this.hudButtons?.pause, width - 140, 30);
+    this.positionHudButton(this.hudButtons?.mute, width - 54, 30);
+    this.shadowStatusText?.setPosition(width / 2 + 74, 30);
+    this.hintText?.setPosition(width / 2, height - 24);
+    this.layoutTouchControls(width, height);
+    if (this.levelIntroTexts) {
+      this.levelIntroTexts[0]?.setPosition(width / 2, height * 0.225);
+      this.levelIntroTexts[1]?.setPosition(width / 2, height * 0.282);
+      this.levelIntroTexts[2]?.setPosition(width / 2, height * 0.332);
+    }
   }
 
   toggleLampFocus() {
@@ -701,12 +733,27 @@ export class GameScene extends Phaser.Scene {
         this.refreshMobileInput();
         graphic.setAlpha(1);
       });
-      this.touchControls.push({ zone, graphic, text, action });
+      this.touchControls.push({ zone, graphic, text, action, width });
     };
     const h = this.scale.height;
     addControl(56, h - 62, "◀", "left");
     addControl(124, h - 62, "▶", "right");
     addControl(this.scale.width - 68, h - 66, "↑", "jump", 66);
+  }
+
+  layoutTouchControls(width = this.scale.width, height = this.scale.height) {
+    for (const control of this.touchControls ?? []) {
+      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : width - 68;
+      const y = height - (control.action === "jump" ? 66 : 62);
+      const radius = control.width / 2;
+      control.graphic.clear();
+      control.graphic.fillStyle(0x20295b, 0.72);
+      control.graphic.fillCircle(x, y, radius);
+      control.graphic.lineStyle(2, 0x6deaff, 0.72);
+      control.graphic.strokeCircle(x, y, radius);
+      control.text.setPosition(x, y);
+      control.zone.setPosition(x, y);
+    }
   }
 
   refreshMobileInput() {
@@ -787,10 +834,63 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard.on("keydown", this.keyboardJumpHandler);
     this.keyboardPauseHandler = event => { if (event.key === "Escape") { event.preventDefault(); this.togglePause(); } };
     this.input.keyboard.on("keydown", this.keyboardPauseHandler);
+    this.keyboardDebugHandler = event => {
+      if (event.keyCode === Phaser.Input.Keyboard.KeyCodes.F3) this.toggleHitboxDebug();
+    };
+    this.input.keyboard.on("keydown", this.keyboardDebugHandler);
   }
 
   queueJump() {
     this.jumpBufferUntil = this.time.now + JUMP_BUFFER_TIME;
+  }
+
+  createHitboxDebug() {
+    this.hitboxDebug = this.add.graphics().setDepth(90).setVisible(false);
+    this.hitboxDebugEnabled = false;
+  }
+
+  toggleHitboxDebug() {
+    this.hitboxDebugEnabled = !this.hitboxDebugEnabled;
+    this.hitboxDebug?.setVisible(this.hitboxDebugEnabled);
+    if (this.hitboxDebugEnabled) this.drawHitboxDebug();
+  }
+
+  drawHitboxDebug() {
+    if (!this.hitboxDebugEnabled || !this.hitboxDebug) return;
+    const g = this.hitboxDebug;
+    g.clear();
+    g.lineStyle(2, 0x7dffb2, 0.95);
+    for (const platform of this.platforms ?? []) {
+      const body = platform.body;
+      if (body) g.strokeRect(body.x, body.y, body.width, body.height);
+    }
+    g.lineStyle(2, 0xffc36b, 0.95);
+    for (const obstacle of this.obstacles ?? []) {
+      const body = obstacle.physicsBody;
+      if (body?.enable) g.strokeRect(body.x, body.y, body.width, body.height);
+    }
+    g.lineStyle(2, 0x6deaff, 0.95);
+    for (const item of this.bridges ?? []) {
+      if (item.active) g.strokeRect(item.bridge.body.x, item.bridge.body.y, item.bridge.body.width, item.bridge.body.height);
+    }
+    const body = this.player?.body;
+    if (body) {
+      g.lineStyle(2, 0x7dffb2, 1);
+      g.strokeRect(body.x, body.y, body.width, body.height);
+    }
+    if (this.lampBounds) {
+      g.lineStyle(1, 0x9b83ff, 0.8);
+      g.strokeRect(this.lampBounds.minX, this.lampBounds.minY,
+        this.lampBounds.maxX - this.lampBounds.minX, this.lampBounds.maxY - this.lampBounds.minY);
+    }
+    if (this.lamp) {
+      g.lineStyle(2, 0x9b83ff, 1);
+      g.strokeCircle(this.lamp.x, this.lamp.y, 46);
+    }
+    if (this.portalBounds) {
+      g.lineStyle(2, 0xffd98a, 1);
+      g.strokeRect(this.portalBounds.x, this.portalBounds.y, this.portalBounds.width, this.portalBounds.height);
+    }
   }
 
   createCollisions() {
@@ -968,6 +1068,7 @@ export class GameScene extends Phaser.Scene {
     this.createPauseButton(panel, 0, 34, "ГРОМКОСТЬ SFX / МУЗЫКИ  +", () => this.soundFX?.setMasterVolume?.(Math.min(0.4, (this.soundFX.getMasterVolume?.() ?? 0.24) + 0.03)), width - 64);
     this.createPauseButton(panel, 0, 82, "ПОЛНЫЙ ЭКРАН", () => this.scale.toggleFullscreen(), width - 64);
     this.createPauseButton(panel, 0, 132, "В ГЛАВНОЕ МЕНЮ", () => this.returnToMenu(), width - 64);
+    this.createPauseButton(panel, 0, 178, "ХИТБОКСЫ: F3", () => this.toggleHitboxDebug(), width - 64);
   }
 
   createPauseButton(parent, x, y, label, callback, width) {
@@ -1007,7 +1108,7 @@ export class GameScene extends Phaser.Scene {
     const seconds = delta / 1000;
     for (const obstacle of this.obstacles) {
       const patrol = obstacle.data.patrol;
-      if (!patrol || !obstacle.data.movable) continue;
+      if (!patrol || !obstacle.data.movable || obstacle.heldForCrossing) continue;
       const axis = patrol.axis === "y" ? "y" : "x";
       obstacle[axis] += (Number(patrol.speed) || 0) * seconds * obstacle.direction;
       if (obstacle[axis] >= patrol.max) {
@@ -1119,6 +1220,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCharacterVisuals(time);
     this.updateLightAtmosphere(time);
     this.updateLandingDust(safeDelta);
+    this.drawHitboxDebug();
     this.checkDeath();
     this.checkPortal();
   }
@@ -1165,9 +1267,13 @@ export class GameScene extends Phaser.Scene {
       const gapEnd = item.gap.x + item.gap.width;
       if (item.active && playerX + PLAYER_WIDTH / 2 >= gapStart && playerX - PLAYER_WIDTH / 2 <= gapEnd) {
         this.enteredBridges.add(item.id);
+        const movingCrystal = this.obstacles.find(obstacle => obstacle.data.id === item.obstacleId);
+        if (movingCrystal?.data.patrol) movingCrystal.heldForCrossing = true;
       }
       if (this.enteredBridges.has(item.id) && playerX >= gapEnd + PLAYER_WIDTH / 2 && this.player.y < this.worldGroundY + 12) {
         this.crossedBridges.add(item.id);
+        const movingCrystal = this.obstacles.find(obstacle => obstacle.data.id === item.obstacleId);
+        if (movingCrystal) movingCrystal.heldForCrossing = false;
       }
     }
   }
@@ -1631,6 +1737,9 @@ export class GameScene extends Phaser.Scene {
     this.cleanupHandlers.length = 0;
     if (this.input.keyboard && this.keyboardJumpHandler) this.input.keyboard.off("keydown", this.keyboardJumpHandler);
     if (this.input.keyboard && this.keyboardPauseHandler) this.input.keyboard.off("keydown", this.keyboardPauseHandler);
+    if (this.input.keyboard && this.keyboardDebugHandler) this.input.keyboard.off("keydown", this.keyboardDebugHandler);
+    this.scale.off("resize", this.handleResize, this);
+    this.hitboxDebug?.destroy();
     this.pauseOverlay?.destroy(true);
     this.pauseOverlay = null;
     this.pointerOwners.clear();
