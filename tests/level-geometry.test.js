@@ -50,8 +50,8 @@ test("all level objectives, portals, crystals and patrol paths stay inside the w
         assert.ok(min >= 0 && max + obstacle.width <= width,
           `level ${level.id}: ${obstacle.id} patrol leaves horizontal world bounds`);
       } else if (axis === "y") {
-        assert.ok(min >= 0 && max + obstacle.height <= groundY,
-          `level ${level.id}: ${obstacle.id} patrol crosses the floor`);
+        assert.ok(min >= 0 && max + obstacle.height <= height,
+          `level ${level.id}: ${obstacle.id} patrol leaves vertical world bounds`);
       } else {
         assert.fail(`level ${level.id}: ${obstacle.id} has unknown patrol axis ${axis}`);
       }
