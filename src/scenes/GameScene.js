@@ -1093,15 +1093,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   createLevelIntro() {
-    const title = this.add.text(this.scale.width / 2, 135, this.level.texts?.intro ?? this.level.title.toUpperCase(), {
-      fontFamily: "Nunito, sans-serif", fontSize: "24px", fontStyle: "900", color: "#dffaff",
+    const width = this.scale.width;
+    const height = this.scale.height;
+    const title = this.add.text(width / 2, height * 0.225, this.level.texts?.intro ?? this.level.title.toUpperCase(), {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(18, Math.min(30, height * 0.055)) + "px", fontStyle: "900", color: "#dffaff",
       shadow: { color: "#648cff", blur: 18, fill: true }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
-    const subtitle = this.add.text(this.scale.width / 2, 169, this.level.subtitle ?? "", {
-      fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "800", color: "#9eaddc"
+    const subtitle = this.add.text(width / 2, height * 0.282, this.level.subtitle ?? "", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(10, Math.min(15, height * 0.026)) + "px", fontStyle: "800", color: "#9eaddc"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
-    const lore = this.add.text(this.scale.width / 2, 199, this.level.lore ?? "", { fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "700", color: "#8c9ed0", align: "center", wordWrap: { width: this.scale.width - 48 } }).setOrigin(.5).setScrollFactor(0).setDepth(60);
-    this.tweens.add({ targets: [title, subtitle, lore], alpha: 0, delay: 4200, duration: 900, onComplete: () => { title.destroy(); subtitle.destroy(); lore.destroy(); } });
+    const lore = this.add.text(width / 2, height * 0.332, this.level.lore ?? "", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(9, Math.min(12, height * 0.021)) + "px",
+      fontStyle: "700", color: "#8c9ed0", align: "center", wordWrap: { width: width - 48 }
+    }).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    this.levelIntroTexts = [title, subtitle, lore];
+    this.tweens.add({ targets: this.levelIntroTexts, alpha: 0, delay: 4200, duration: 900,
+      onComplete: () => { this.levelIntroTexts?.forEach(item => item.destroy()); this.levelIntroTexts = null; } });
   }
 
   updatePatrols(delta) {
