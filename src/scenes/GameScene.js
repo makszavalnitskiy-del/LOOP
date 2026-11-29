@@ -884,7 +884,7 @@ export class GameScene extends Phaser.Scene {
     addControl(56, h - 62, "◀", "left");
     addControl(124, h - 62, "▶", "right");
     addControl(this.scale.width - 68, h - 66, "↑", "jump", 66);
-    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, t("ui.pushiAnchor", this.language).toUpperCase(), "anchor", 74);
+    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, t("game.pushiButton", this.language), "anchor", 74);
   }
 
   layoutTouchControls(width = this.scale.width, height = this.scale.height) {
