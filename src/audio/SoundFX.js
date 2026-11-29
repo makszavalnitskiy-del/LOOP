@@ -1,9 +1,31 @@
 // Procedural, game-wide Web Audio engine. The AudioContext survives scene changes.
+// A single evolving score: no short repeating bar or looping audio file.
+export const AMBIENT_SCORE = Object.freeze([
+  { notes: [55, 82.41, 110, 164.81], melody: 440, filter: 610 },
+  { notes: [65.41, 98, 130.81, 196], melody: 392, filter: 690 },
+  { notes: [73.42, 110, 146.83, 220], melody: 349.23, filter: 760 },
+  { notes: [61.74, 92.5, 123.47, 185], melody: 329.63, filter: 650 },
+  { notes: [49, 73.42, 98, 146.83], melody: 392, filter: 560 },
+  { notes: [58.27, 87.31, 116.54, 174.61], melody: 493.88, filter: 720 },
+  { notes: [69.3, 103.83, 138.59, 207.65], melody: 440, filter: 790 },
+  { notes: [51.91, 77.78, 103.83, 155.56], melody: 349.23, filter: 620 },
+  { notes: [65.41, 82.41, 130.81, 164.81], melody: 293.66, filter: 590 },
+  { notes: [73.42, 98, 146.83, 196], melody: 349.23, filter: 740 },
+  { notes: [55, 73.42, 110, 146.83], melody: 392, filter: 680 },
+  { notes: [46.25, 69.3, 92.5, 138.59], melody: 440, filter: 530 },
+  { notes: [61.74, 82.41, 123.47, 164.81], melody: 523.25, filter: 710 },
+  { notes: [58.27, 77.78, 116.54, 155.56], melody: 493.88, filter: 640 },
+  { notes: [49, 65.41, 98, 130.81], melody: 440, filter: 570 },
+  { notes: [43.65, 65.41, 87.31, 130.81], melody: 392, filter: 500 }
+]);
+
 export class SoundFX {
   constructor() {
     this.context = null;
     this.master = null;
     this.ambient = null;
+    this.ambientSequenceIndex = 0;
+    this.ambientSequenceTimer = null;
     this.muted = this.readMutedPreference();
     this.destroyed = false;
     this.levelIndex = 0;
@@ -44,6 +66,7 @@ export class SoundFX {
     if (context.state !== "running") return false;
     this.applyMasterGain(0.12);
     this.startAmbient();
+    if (this.ambientSequenceTimer === null) this.scheduleAmbientScoreStep();
     return true;
   }
 
@@ -144,9 +167,45 @@ export class SoundFX {
     output.gain.setTargetAtTime(0.34, now, 3.2);
     this.ambient = { input, filter, output, lfo, lfoGain, oscillators, pulseOsc, pulseGain };
     this.setLevelAtmosphere(this.levelIndex);
+    this.scheduleAmbientScoreStep();
+  }
+
+  scheduleAmbientScoreStep() {
+    if (!this.ambient || !this.context || this.context.state !== "running") return;
+    const step = AMBIENT_SCORE[this.ambientSequenceIndex];
+    if (!step) return;
+    const now = this.context.currentTime;
+    this.ambient.oscillators.forEach((oscillator, index) => {
+      oscillator.frequency.setTargetAtTime(step.notes[index], now, 3.8);
+    });
+    this.ambient.filter.frequency.setTargetAtTime(step.filter, now, 4.2);
+    this.ambient.pulseGain.gain.setTargetAtTime(0.0035 + (this.ambientSequenceIndex % 4) * 0.0012, now, 3.6);
+    this.ambient.lfo.frequency.setTargetAtTime(0.026 + (this.ambientSequenceIndex % 5) * 0.004, now, 3.8);
+    if (this.ambientSequenceIndex % 2 === 0) {
+      this.tone({
+        frequency: step.melody,
+        endFrequency: step.melody * 1.004,
+        duration: 2.8,
+        type: "sine",
+        volume: 0.012,
+        delay: 1.1
+      });
+    }
+    this.ambientSequenceIndex += 1;
+    if (this.ambientSequenceIndex < AMBIENT_SCORE.length) {
+      const pause = 8800 + (this.ambientSequenceIndex % 3) * 1100;
+      this.ambientSequenceTimer = setTimeout(() => {
+        this.ambientSequenceTimer = null;
+        this.scheduleAmbientScoreStep();
+      }, pause);
+    }
   }
 
   stopAmbient() {
+    if (this.ambientSequenceTimer !== null) {
+      clearTimeout(this.ambientSequenceTimer);
+      this.ambientSequenceTimer = null;
+    }
     if (!this.ambient || !this.context || this.context.state === "closed") return;
     const nodes = this.ambient;
     this.ambient = null;
