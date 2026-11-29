@@ -1,5 +1,6 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { getLevelTranslation, t } from "../i18n/translations.js";
+import { getHudLayout } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
@@ -753,14 +754,25 @@ export class GameScene extends Phaser.Scene {
     const width = Math.max(320, gameSize?.width ?? this.scale.width);
     const height = Math.max(240, gameSize?.height ?? this.scale.height);
     this.cameras.main.setViewport(0, 0, width, height);
-    this.positionHudButton(this.hudButtons?.hint, width / 2 - 150, 30);
-    this.positionHudButton(this.hudButtons?.lamp, width / 2 - 48, 30);
-    const compactHud = width < 1000;
-    this.positionHudButton(this.hudButtons?.restart, width - (compactHud ? 270 : 310), 30);
-    this.positionHudButton(this.hudButtons?.menu, width - (compactHud ? 190 : 222), 30);
-    this.positionHudButton(this.hudButtons?.pause, width - (compactHud ? 112 : 140), 30);
-    this.positionHudButton(this.hudButtons?.mute, width - (compactHud ? 42 : 54), 30);
-    this.shadowStatusText?.setPosition(width / 2 + 74, 30);
+    const layout = getHudLayout(width);
+    this.positionHudButton(this.hudButtons?.hint, layout.hintX, 30);
+    this.positionHudButton(this.hudButtons?.lamp, layout.lampX, 30);
+    this.positionHudButton(this.hudButtons?.restart, layout.restartX, 30);
+    this.positionHudButton(this.hudButtons?.menu, layout.menuX, 30);
+    this.positionHudButton(this.hudButtons?.pause, layout.pauseX, 30);
+    this.positionHudButton(this.hudButtons?.mute, layout.muteX, 30);
+    for (const [button, visible] of [
+      [this.hudButtons?.restart, layout.restartVisible],
+      [this.hudButtons?.menu, layout.menuVisible]
+    ]) {
+      if (!button) continue;
+      for (const element of [button.visual, button.label, button.zone]) element.setVisible(visible);
+      if (visible) button.zone.setInteractive({ useHandCursor: true });
+      else button.zone.disableInteractive();
+    }
+    this.hudTitle?.setVisible(!layout.narrow);
+    this.objectiveText?.setVisible(!layout.narrow);
+    this.shadowStatusText?.setPosition(layout.statusX, layout.statusY);
     this.hintText?.setPosition(width / 2, height - 24);
     this.layoutTouchControls(width, height);
     if (this.levelIntroTexts) {
