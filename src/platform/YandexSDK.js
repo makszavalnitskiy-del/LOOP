@@ -18,6 +18,16 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+export function withTimeout(value, timeoutMs, message = "Request timed out") {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), Math.max(1, Number(timeoutMs) || 1));
+  });
+  return Promise.race([Promise.resolve(value), timeout]).finally(() => {
+    if (timer !== null) clearTimeout(timer);
+  });
+}
+
 export function mergeNumericMapsMax(...maps) {
   const merged = {};
   for (const map of maps) {
@@ -84,9 +94,9 @@ class YandexSDKManager {
     try {
       const host = typeof window !== "undefined" ? window : null;
       if (host?.YaGames?.init) {
-        this.sdk = await host.YaGames.init();
+        this.sdk = await withTimeout(host.YaGames.init(), 4500, "Yandex Games SDK initialization timed out");
         this.mock = false;
-        try { this.player = await this.sdk.getPlayer({ scopes: false }); } catch { this.player = null; }
+        try { this.player = await withTimeout(this.sdk.getPlayer({ scopes: false }), 3000, "Yandex player initialization timed out"); } catch { this.player = null; }
         this.leaderboards = this.sdk.leaderboards ?? null;
       }
     } catch (error) {
@@ -224,7 +234,7 @@ class YandexSDKManager {
     let cloud = {};
     if (this.player?.getData) {
       try {
-        const response = await this.player.getData([STORAGE_KEY], { scopes: false });
+        const response = await withTimeout(this.player.getData([STORAGE_KEY], { scopes: false }), 3000, "Yandex cloud progress request timed out");
         cloud = response?.[STORAGE_KEY] ?? {};
       } catch {}
     }
