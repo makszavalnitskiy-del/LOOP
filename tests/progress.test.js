@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeProgress } from "../src/platform/YandexSDK.js";
+import { mergeNumericMapsMax, mergeProgress } from "../src/platform/YandexSDK.js";
 
 test("progress patches can reset a cycle timer and increment attempt counters", () => {
   const current = {
@@ -27,4 +27,23 @@ test("progress merging never loses collected stars or a better level time", () =
   );
   assert.deepEqual(next.stars, { 1: 3, 2: 3 });
   assert.deepEqual(next.bestTimes, { 1: 48, 2: 38 });
+});
+
+test("numeric progress maps merge by maximum without dropping other level history", () => {
+  assert.deepEqual(
+    mergeNumericMapsMax(
+      { 1: 4, 2: 3, 3: -1, 4: "invalid" },
+      { 1: 2, 3: 7, 5: 1 }
+    ),
+    { 1: 4, 2: 3, 3: 7, 5: 1 }
+  );
+});
+
+test("progress patches preserve attempt and total-time counters for untouched levels", () => {
+  const next = mergeProgress(
+    { attemptsByLevel: { 2: 5 }, totalTimeByLevel: { 2: 86 } },
+    { attemptsByLevel: { 1: 3, 2: 4 }, totalTimeByLevel: { 1: 42, 2: 90 } }
+  );
+  assert.deepEqual(next.attemptsByLevel, { 1: 3, 2: 5 });
+  assert.deepEqual(next.totalTimeByLevel, { 1: 42, 2: 90 });
 });
