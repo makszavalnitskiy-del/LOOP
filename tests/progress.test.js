@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeNumericMapsMax, mergeProgress } from "../src/platform/YandexSDK.js";
+import { mergeNumericMapsMax, mergeProgress, withTimeout } from "../src/platform/YandexSDK.js";
 
 test("progress patches can reset a cycle timer and increment attempt counters", () => {
   const current = {
@@ -46,4 +46,12 @@ test("progress patches preserve attempt and total-time counters for untouched le
   );
   assert.deepEqual(next.attemptsByLevel, { 1: 3, 2: 5 });
   assert.deepEqual(next.totalTimeByLevel, { 1: 42, 2: 90 });
+});
+
+test("SDK timeout wrapper returns settled values and rejects stalled requests", async () => {
+  assert.equal(await withTimeout(Promise.resolve("ready"), 100), "ready");
+  await assert.rejects(
+    withTimeout(new Promise(() => {}), 5, "test timeout"),
+    /test timeout/
+  );
 });
