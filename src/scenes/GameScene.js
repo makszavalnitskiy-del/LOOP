@@ -1,7 +1,8 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
+import { t } from "../i18n/translations.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
-import { anchorShadowBridge, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
+import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
@@ -524,7 +525,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const start = this.level.playerStart;
-    const encounter = shouldShowPushiRescue(this.level.id, this.progressData);
+    let savedProgress = this.progressData;
+    try {
+      const legacyProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+      savedProgress = { ...legacyProgress, ...this.progressData };
+    } catch {}
+    const encounter = shouldShowPushiRescue(this.level.id, savedProgress);
     const spawnX = encounter ? 760 : start.x - 55;
     const spawnY = encounter ? this.worldGroundY - 25 : start.y + 21;
     this.pushiDiscovered = !encounter;
@@ -591,7 +597,13 @@ export class GameScene extends Phaser.Scene {
     this.soundFX?.playCrystal?.();
     this.time.delayedCall(950, () => {
       this.transitioning = false;
-      this.showCompanionMessage("АРЗОН ОСВОБОДИЛ ПУШИ. НАЖМИ E ИЛИ ПУШИ, ЧТОБЫ ЗАКРЕПИТЬ ДВИЖУЩУЮСЯ ТЕНЬ.");
+      const anchorControl = this.touchControls?.find(control => control.action === "anchor");
+      if (anchorControl) {
+        anchorControl.graphic.setAlpha(0.82);
+        anchorControl.text.setAlpha(1);
+        anchorControl.zone.setInteractive();
+      }
+      this.showCompanionMessage(t("companion.rescued", this.sdk?.getLanguage?.() ?? "ru"));
     });
     return true;
   }
@@ -607,24 +619,19 @@ export class GameScene extends Phaser.Scene {
     if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
     const now = this.time.now;
     if (now < this.pushiAnchorCooldownUntil) {
-      this.showCompanionMessage("ПУШИ НУЖНО НЕМНОГО ВРЕМЕНИ, ЧТОБЫ ВОССТАНОВИТЬ РЕЗОНАНС.");
+      this.showCompanionMessage(t("companion.cooldown", this.sdk?.getLanguage?.() ?? "ru"));
       return false;
     }
-    const candidates = this.bridges
-      .filter(item => item.active && !item.fixed && item.shadow?.active && this.obstacles.find(o => o.data.id === item.obstacleId)?.data.patrol)
-      .map(item => ({ item, distance: Math.abs(item.gap.x + item.gap.width / 2 - this.player.x) }))
-      .filter(entry => entry.distance < 560)
-      .sort((a, b) => a.distance - b.distance);
-    const chosen = candidates[0]?.item;
+    const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
-      this.showCompanionMessage("СНАЧАЛА СОЗДАЙ ТЕНЬ МОСТА. ПУШИ МОЖЕТ УДЕРЖАТЬ ТОЛЬКО ДВИЖУЩИЙСЯ КРИСТАЛЛ.");
+      this.showCompanionMessage(t("companion.needBridge", this.sdk?.getLanguage?.() ?? "ru"));
       return false;
     }
     this.pushiAnchorBridge = chosen;
     this.pushiAnchorCooldownUntil = now + PUSHI_ANCHOR_COOLDOWN_MS;
     this.pushiCommandTarget = new Phaser.Math.Vector2(chosen.gap.x + chosen.gap.width / 2, this.worldGroundY - 25);
     this.soundFX?.playBridgeLock?.();
-    this.showCompanionMessage("ПУШИ ЗАКРЕПИЛА ТЕНЬ. У ТЕБЯ ЕСТЬ НЕСКОЛЬКО СЕКУНД, ЧТОБЫ ПЕРЕЙТИ МОСТ.");
+    this.showCompanionMessage(t("companion.anchored", this.sdk?.getLanguage?.() ?? "ru"));
     return true;
   }
 
@@ -852,6 +859,12 @@ export class GameScene extends Phaser.Scene {
         fontFamily: "Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
       const zone = this.add.zone(x, y, width, width).setInteractive().setScrollFactor(0).setDepth(53);
+      const locked = action === "anchor" && !this.pushiDiscovered;
+      if (locked) {
+        graphic.setAlpha(0);
+        text.setAlpha(0);
+        zone.disableInteractive();
+      }
       zone.on("pointerdown", pointer => {
         if (this.transitioning || this.dead || this.completed || this.paused) return;
         this.unlockAudio();

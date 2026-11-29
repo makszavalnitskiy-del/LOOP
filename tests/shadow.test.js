@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS, LEVELS, getLevelById, getLevelCount, getNextLevelId } from "../src/data/levels.js";
 import { ShadowProjection } from "../src/mechanics/shadows/ShadowProjection.js";
-import { anchorShadowBridge, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
+import { t } from "../src/i18n/translations.js";
+import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
 
 const sampleGap = { groundY: 496, gapStart: 400, gapEnd: 620 };
 const sampleObstacle = { x: 280, y: 360, width: 120, height: 60 };
@@ -541,4 +542,38 @@ test("the level-ten rescue is shown once and survives replay and reload", () => 
   assert.equal(shouldShowPushiRescue(10, {}), true);
   assert.equal(shouldShowPushiRescue(10, { pushiDiscovered: true }), false);
   assert.equal(shouldShowPushiRescue(11, {}), false);
+});
+
+test("Pushi selects the nearest active moving-crystal bridge within command range", () => {
+  const first = { obstacleId: "static", gap: { x: 100, width: 100 }, active: true, fixed: false, shadow: { active: true } };
+  const second = { obstacleId: "moving-far", gap: { x: 700, width: 100 }, active: true, fixed: false, shadow: { active: true } };
+  const third = { obstacleId: "moving-near", gap: { x: 300, width: 100 }, active: true, fixed: false, shadow: { active: true } };
+  const obstacles = [
+    { data: { id: "static", patrol: null } },
+    { data: { id: "moving-far", patrol: { axis: "x" } } },
+    { data: { id: "moving-near", patrol: { axis: "y" } } }
+  ];
+  assert.equal(findPushiAnchorTarget([first, second, third], obstacles, 400), third);
+  assert.equal(findPushiAnchorTarget([first, second], obstacles, 0), null,
+    "a moving bridge outside the 560px command radius cannot be selected");
+});
+
+test("Pushi never anchors a fixed, inactive, or currently unformed bridge", () => {
+  const bridges = [
+    { obstacleId: "fixed", gap: { x: 100, width: 100 }, active: true, fixed: true, shadow: { active: true } },
+    { obstacleId: "inactive", gap: { x: 200, width: 100 }, active: false, fixed: false, shadow: { active: false } },
+    { obstacleId: "fading", gap: { x: 300, width: 100 }, active: true, fixed: false, shadow: { active: false } }
+  ];
+  const obstacles = ["fixed", "inactive", "fading"].map(id => ({ data: { id, patrol: { axis: "x" } } }));
+  assert.equal(findPushiAnchorTarget(bridges, obstacles, 300), null);
+});
+
+test("Pushi rescue and ability messages are localized in Russian and English", () => {
+  for (const key of ["rescued", "cooldown", "needBridge", "anchored"]) {
+    const ru = t(`companion.${key}`, "ru");
+    const en = t(`companion.${key}`, "en");
+    assert.ok(ru.length > 10, `missing Russian companion.${key}`);
+    assert.ok(en.length > 10, `missing English companion.${key}`);
+    assert.doesNotMatch(en, /[А-Яа-яЁё]/, `English companion.${key} contains Russian text`);
+  }
 });

@@ -23,3 +23,12 @@ export function resolveBridgeShadow(bridge, now, liveShadow) {
 export function shouldShowPushiRescue(levelId, progress = {}) {
   return Number(levelId) === 10 && !Boolean(progress?.pushiDiscovered);
 }
+
+export function findPushiAnchorTarget(bridges, obstacles, playerX, maxDistance = 560) {
+  return (bridges ?? [])
+    .filter(item => item.active && !item.fixed && item.shadow?.active &&
+      obstacles?.some(obstacle => obstacle.data?.id === item.obstacleId && obstacle.data?.patrol))
+    .map(item => ({ item, distance: Math.abs(item.gap.x + item.gap.width / 2 - playerX) }))
+    .filter(entry => entry.distance < maxDistance)
+    .sort((a, b) => a.distance - b.distance)[0]?.item ?? null;
+}
