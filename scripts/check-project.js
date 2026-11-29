@@ -35,5 +35,28 @@ for (const relative of ["index.html", "style.css"]) {
     console.error(relative + " contains external URLs: " + disallowed.join(", "));
   }
 }
+
+const manifestPath = path.join(root, "site.webmanifest");
+const iconPath = path.join(root, "assets", "app-icon.svg");
+try {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) {
+    throw new Error("site.webmanifest must declare at least one app icon.");
+  }
+  for (const icon of manifest.icons) {
+    const relative = String(icon.src || "").replace(/^\\.\\//, "");
+    if (!relative || !fs.existsSync(path.join(root, relative))) {
+      throw new Error("Missing app icon referenced by site.webmanifest: " + icon.src);
+    }
+  }
+  const svg = fs.readFileSync(iconPath, "utf8");
+  if (!/<svg\\b/.test(svg) || !/viewBox="0 0 512 512"/.test(svg)) {
+    throw new Error("assets/app-icon.svg must be a valid 512x512 SVG icon.");
+  }
+} catch (error) {
+  failed = true;
+  console.error("App icon / manifest check failed:", error.message);
+}
+
 if (!failed) console.log("JavaScript syntax and offline HTML/CSS checks passed (" + files.length + " files).");
 else process.exitCode = 1;
