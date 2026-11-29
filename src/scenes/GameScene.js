@@ -596,6 +596,12 @@ export class GameScene extends Phaser.Scene {
     this.soundFX?.playCrystal?.();
     this.time.delayedCall(950, () => {
       this.transitioning = false;
+      const anchorControl = this.touchControls?.find(control => control.action === "anchor");
+      if (anchorControl) {
+        anchorControl.graphic.setAlpha(0.82);
+        anchorControl.text.setAlpha(1);
+        anchorControl.zone.setInteractive();
+      }
       this.showCompanionMessage("АРЗОН ОСВОБОДИЛ ПУШИ. НАЖМИ E ИЛИ ПУШИ, ЧТОБЫ ЗАКРЕПИТЬ ДВИЖУЩУЮСЯ ТЕНЬ.");
     });
     return true;
@@ -852,6 +858,12 @@ export class GameScene extends Phaser.Scene {
         fontFamily: "Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
       const zone = this.add.zone(x, y, width, width).setInteractive().setScrollFactor(0).setDepth(53);
+      const locked = action === "anchor" && !this.pushiDiscovered;
+      if (locked) {
+        graphic.setAlpha(0);
+        text.setAlpha(0);
+        zone.disableInteractive();
+      }
       zone.on("pointerdown", pointer => {
         if (this.transitioning || this.dead || this.completed || this.paused) return;
         this.unlockAudio();
