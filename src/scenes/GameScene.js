@@ -1876,7 +1876,7 @@ export class GameScene extends Phaser.Scene {
     panel.add(this.add.text(0, -83, finalLevel ? t("game.completion.finalTitle", this.language) : t("game.completion.levelTitle", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "25px", fontStyle: "900", color: "#dffaff"
     }).setOrigin(0.5));
-    panel.add(this.add.text(0, -35, finalLevel ? (this.localizedLevel.texts?.[2] ?? t("game.completion.story", this.language)) : t("game.completion.story", this.language), {
+    panel.add(this.add.text(0, -35, finalLevel ? t("game.completion.finalStory", this.language) : t("game.completion.story", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "800", color: "#aab9e9", align: "center",
       wordWrap: { width: 390 }
     }).setOrigin(0.5));
