@@ -196,13 +196,18 @@ export class MenuScene extends Phaser.Scene {
     this.ui.add([title, subtitle]);
 
     const characterY = h * 0.275;
-    const arzonShadow = this.add.ellipse(centerX - 105 * scale, characterY + 28 * scale, 29 * scale, 6 * scale, 0x02040e, 0.52);
-    const pushiShadow = this.add.ellipse(centerX + 105 * scale, characterY + 25 * scale, 23 * scale, 5 * scale, 0x02040e, 0.48);
-    const arzon = this.add.image(centerX - 105 * scale, characterY, "arzon").setDisplaySize(39.3 * scale, 59.3 * scale);
-    const pushi = this.add.image(centerX + 105 * scale, characterY + 5 * scale, "pushi").setDisplaySize(32.7 * scale, 36 * scale);
-    this.ui.add([arzonShadow, pushiShadow, arzon, pushi]);
-    this.tweens.add({ targets: arzon, y: characterY - 7 * scale, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: pushi, y: characterY + 7 * scale, angle: { from: -2, to: 2 }, duration: 2800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const hasPushi = Number(this.progress.unlockedLevel ?? 1) >= 10;
+    const arzonX = hasPushi ? centerX - 105 * scale : centerX;
+    const arzonShadow = this.add.ellipse(arzonX, characterY + 28 * scale, 29 * scale, 6 * scale, 0x02040e, 0.52);
+    const arzon = this.add.image(arzonX, characterY, "arzon").setDisplaySize(39.3 * scale, 59.3 * scale);
+    this.ui.add([arzonShadow, arzon]);
+    this.tweens.add({ targets: arzon, y: characterY - 5 * scale, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (hasPushi) {
+      const pushiShadow = this.add.ellipse(centerX + 105 * scale, characterY + 25 * scale, 23 * scale, 5 * scale, 0x02040e, 0.48);
+      const pushi = this.add.image(centerX + 105 * scale, characterY + 5 * scale, "pushi").setDisplaySize(32.7 * scale, 36 * scale);
+      this.ui.add([pushiShadow, pushi]);
+      this.tweens.add({ targets: pushi, y: characterY + 7 * scale, angle: { from: -2, to: 2 }, duration: 2800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
 
     this.addButton(this.ui, w - 68 * scale, topY, 92 * scale, 30 * scale, this.language.toUpperCase(), () => {
       this.language = this.language === "ru" ? "en" : "ru";
