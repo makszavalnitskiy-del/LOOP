@@ -565,6 +565,13 @@ export class GameScene extends Phaser.Scene {
   checkPushiEncounter() {
     if (this.level.id !== 10 || this.pushiDiscovered || this.player.x < 650) return false;
     this.pushiDiscovered = true;
+    this.sdk?.saveProgress?.({ pushiDiscovered: true });
+    try {
+      const stored = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...stored, pushiDiscovered: true }));
+    } catch (error) {
+      console.warn("[LOOP] Не удалось сохранить встречу с Пуши:", error);
+    }
     this.transitioning = true;
     this.player.setVelocity(0, 0);
     this.pushi.setAlpha(1).setScale(this.pushiBaseScaleX * 0.55, this.pushiBaseScaleY * 0.55);
