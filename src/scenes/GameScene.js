@@ -1,6 +1,6 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { getLevelTranslation, t } from "../i18n/translations.js";
-import { getHudLayout } from "../ui/HudLayout.js";
+import { getHudLayout, getPauseButtonPositions } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
@@ -1290,7 +1290,7 @@ export class GameScene extends Phaser.Scene {
     const panelHeight = Math.min(430, this.scale.height - 24);
     panel.add(this.add.rectangle(0, 0, width, panelHeight, 0x080b22, 0.985).setStrokeStyle(2, 0x8b7aff, 1));
     panel.add(this.add.text(0, compact ? -148 : -174, t("game.pauseTitle", this.language), { fontFamily: "Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
-    const positions = compact ? [-108, -66, -24, 18, 60, 102, 144] : [-112, -62, -12, 34, 82, 132, 178];
+    const positions = getPauseButtonPositions(this.scale.height);
     const button = (index, label, callback) => this.createPauseButton(panel, 0, positions[index], label, callback, width - 64);
     button(0, t("game.resume", this.language), () => this.closePause());
     button(1, t("game.restartLevel", this.language), () => this.restartLevel());
