@@ -234,6 +234,21 @@ test("every moving crystal remains solvable at both patrol extremes", () => {
   }
 });
 
+test("every moving obstacle stays fully inside world bounds throughout its patrol", () => {
+  for (const level of LEVELS) {
+    for (const obstacle of level.obstacles) {
+      const patrol = obstacle.patrol;
+      if (!patrol) continue;
+      const extent = patrol.axis === "x" ? level.world.width : level.world.height;
+      const size = patrol.axis === "x" ? obstacle.width : obstacle.height;
+      assert.ok(patrol.min >= 0,
+        `level ${level.id}: ${obstacle.id} patrol starts outside the world`);
+      assert.ok(patrol.max + size <= extent,
+        `level ${level.id}: ${obstacle.id} leaves the world at its ${patrol.axis}-patrol maximum`);
+    }
+  }
+});
+
 test("moving obstacle patrols remain inside their declared ranges", () => {
   for (const level of LEVELS) {
     for (const obstacle of level.obstacles) {
