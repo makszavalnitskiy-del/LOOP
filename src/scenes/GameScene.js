@@ -537,6 +537,26 @@ export class GameScene extends Phaser.Scene {
     this.pushiBaseScaleX = this.pushi.scaleX;
     this.pushiBaseScaleY = this.pushi.scaleY;
     this.pushiFeet = this.add.graphics().setDepth(21).setAlpha(encounter ? 0 : 1);
+    if (encounter) {
+      this.pushiPrison = this.add.graphics().setPosition(spawnX, spawnY).setDepth(22);
+      this.pushiPrison.fillGradientStyle(0x5b3eaf, 0x9c6dff, 0x20194f, 0x7042c4, 0.34);
+      this.pushiPrison.fillPoints([
+        new Phaser.Geom.Point(0, -43), new Phaser.Geom.Point(31, -15),
+        new Phaser.Geom.Point(25, 30), new Phaser.Geom.Point(0, 43),
+        new Phaser.Geom.Point(-25, 30), new Phaser.Geom.Point(-31, -15)
+      ], true);
+      this.pushiPrison.lineStyle(2, 0xd5b7ff, 0.82);
+      this.pushiPrison.strokePoints([
+        new Phaser.Geom.Point(0, -43), new Phaser.Geom.Point(31, -15),
+        new Phaser.Geom.Point(25, 30), new Phaser.Geom.Point(0, 43),
+        new Phaser.Geom.Point(-25, 30), new Phaser.Geom.Point(-31, -15)
+      ], true);
+      this.pushiPrison.lineStyle(1, 0xf0dcff, 0.52);
+      this.pushiPrison.lineBetween(-18, -22, 16, 24);
+      this.pushiPrison.lineBetween(17, -23, -15, 25);
+      this.pushiPrison.fillStyle(0xc9a8ff, 0.18);
+      this.pushiPrison.fillCircle(-12, -16, 7);
+    }
     this.pushiTarget = new Phaser.Math.Vector2(spawnX, spawnY);
     this.pushiResonanceBeam = this.add.graphics().setDepth(19);
     this.pushiDanger = false;
@@ -548,6 +568,7 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.player.setVelocity(0, 0);
     this.pushi.setAlpha(1).setScale(this.pushiBaseScaleX * 0.55, this.pushiBaseScaleY * 0.55);
+    this.pushiPrison?.setAlpha(0.82);
     this.pushiAura.setAlpha(0.25).setScale(0.6);
     this.pushiShadow.setAlpha(0.7);
     this.tweens.add({
@@ -555,6 +576,10 @@ export class GameScene extends Phaser.Scene {
       duration: 720, ease: "Back.Out"
     });
     this.tweens.add({ targets: this.pushiAura, alpha: 0.12, scale: 1.25, duration: 1100, yoyo: true, ease: "Sine.easeOut" });
+    if (this.pushiPrison) {
+      this.tweens.add({ targets: this.pushiPrison, alpha: 0, duration: 680, ease: "Cubic.easeOut",
+        onComplete: () => { this.pushiPrison?.destroy(); this.pushiPrison = null; } });
+    }
     this.cameras.main.flash(420, 116, 76, 255);
     this.soundFX?.playCrystal?.();
     this.time.delayedCall(950, () => {
