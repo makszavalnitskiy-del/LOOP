@@ -45,9 +45,9 @@ function createGame(soundFX) {
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     scale: {
-      // EXPAND keeps the complete game visible while extending the logical
-      // viewport to the actual container ratio (no FIT letterboxing).
-      mode: Phaser.Scale.EXPAND,
+      // Resize the logical viewport with the real screen so the game uses
+      // the full desktop width instead of stretching a fixed 960x600 canvas.
+      mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
