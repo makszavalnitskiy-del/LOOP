@@ -1,6 +1,6 @@
 export function getHudLayout(width) {
   const safeWidth = Math.max(320, Number(width) || 960);
-  if (safeWidth < 840) {
+  if (safeWidth < 920) {
     return {
       narrow: true,
       hintX: safeWidth / 2 - 130,
@@ -22,10 +22,10 @@ export function getHudLayout(width) {
     lampX: safeWidth / 2 - 48,
     statusX: safeWidth / 2 + 74,
     statusY: 30,
-    restartX: safeWidth - (compact ? 270 : 310),
-    menuX: safeWidth - (compact ? 190 : 222),
-    pauseX: safeWidth - (compact ? 112 : 140),
-    muteX: safeWidth - (compact ? 42 : 54),
+    restartX: safeWidth - (compact ? 300 : 310),
+    menuX: safeWidth - (compact ? 210 : 222),
+    pauseX: safeWidth - (compact ? 120 : 140),
+    muteX: safeWidth - (compact ? 38 : 54),
     restartVisible: true,
     menuVisible: true
   };
