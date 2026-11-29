@@ -22,6 +22,13 @@
 <body>
   <main id="game-shell">
     <div id="game" aria-label="Игровое поле LOOP"></div>
+    <div id="orientation-screen" role="status" aria-live="polite">
+      <div class="orientation-card">
+        <div class="orientation-phone" aria-hidden="true"></div>
+        <div class="orientation-title">ПОВЕРНИТЕ ТЕЛЕФОН</div>
+        <div class="orientation-copy">LOOP создана для горизонтального экрана. Поверните устройство, чтобы продолжить игру.</div>
+      </div>
+    </div>
     <div id="loading-screen" role="status" aria-live="polite">
       <div class="loading-content">
         <div class="loading-logo">LOOP</div>
@@ -41,6 +48,12 @@
       document.addEventListener("touchmove", event => {
         if (event.touches.length > 1) stop(event);
       }, { passive: false });
+      document.addEventListener("pointerdown", () => {
+        try {
+          const request = screen.orientation?.lock?.("landscape");
+          if (request?.catch) request.catch(() => {});
+        } catch {}
+      }, { once: true });
     })();
   </script>
   <script type="module" src="./src/main.js"></script>
