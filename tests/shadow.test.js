@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS, LEVELS, getLevelById, getLevelCount, getNextLevelId } from "../src/data/levels.js";
 import { ShadowProjection } from "../src/mechanics/shadows/ShadowProjection.js";
-import { t } from "../src/i18n/translations.js";
+import { getLevelTranslation, t } from "../src/i18n/translations.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
 
 const sampleGap = { groundY: 496, gapStart: 400, gapEnd: 620 };
@@ -587,6 +587,38 @@ test("the three finale phase labels are present in Russian and English", () => {
       const label = t(key, language);
       assert.ok(label.length > 10, `missing ${language} finale phase ${phase}`);
       assert.notEqual(label, key);
+    }
+  }
+});
+
+test("gameplay HUD, hints, pause and completion copy exists in both languages", () => {
+  const keys = [
+    "game.newCyclePlus", "game.hint", "game.light", "game.arzon", "game.pushiButton", "game.path",
+    "game.restart", "game.menu", "game.pause", "game.soundOn", "game.soundOff",
+    "game.hint.sensorJump", "game.hint.sensorWait", "game.hint.allBridges",
+    "game.hint.bridgeCreated", "game.hint.bridgeSet", "game.hint.changeLamp",
+    "game.pauseTitle", "game.resume", "game.restartLevel", "game.volumeDown",
+    "game.volumeUp", "game.fullscreen", "game.mainMenu", "game.hitboxes",
+    "game.epilogue.title", "game.epilogue.hall", "game.epilogue.story",
+    "game.epilogue.stats", "game.epilogue.attempts", "game.minutes", "game.seconds",
+    "game.epilogue.newCycle", "game.epilogue.return", "game.completion.finalTitle",
+    "game.completion.levelTitle", "game.completion.story", "game.completion.finalStory", "game.completion.time",
+    "game.completion.return", "game.completion.next", "game.completion.retry"
+  ];
+  for (const language of ["ru", "en"]) {
+    for (const key of keys) {
+      const value = t(key, language);
+      assert.ok(value.length > 1, `missing ${language} translation: ${key}`);
+      assert.notEqual(value, key);
+    }
+    for (let id = 1; id <= 20; id++) {
+      const level = getLevelTranslation(id, language);
+      assert.ok(level.title, `level ${id}: missing ${language} title`);
+      assert.ok(level.subtitle, `level ${id}: missing ${language} subtitle`);
+      assert.ok(level.description, `level ${id}: missing ${language} description`);
+      assert.ok(level.lore, `level ${id}: missing ${language} lore`);
+      assert.ok(Array.isArray(level.texts) && level.texts.length >= 3,
+        `level ${id}: missing ${language} gameplay prompts`);
     }
   }
 });

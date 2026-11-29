@@ -1,5 +1,5 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
-import { t } from "../i18n/translations.js";
+import { getLevelTranslation, t } from "../i18n/translations.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
@@ -54,6 +54,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data = {}) {
+    this.requestedLanguage = data.language ?? null;
     const requested = Number(data.levelIndex);
     let index = Number.isInteger(requested) ? requested : -1;
     if (index < 0 || index >= LEVELS.length) index = this.readSavedLevelIndex();
@@ -84,6 +85,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.soundFX = this.registry.get("soundFX") ?? null;
     this.sdk = this.registry.get("YandexSDK") ?? null;
+    this.language = this.requestedLanguage ?? this.sdk?.getLanguage?.() ?? "ru";
+    this.localizedLevel = getLevelTranslation(this.level.id, this.language);
     this.progressData = this.sdk?.progress ?? {};
     this.newCyclePlus = this.newCyclePlus || Boolean(this.progressData.newCyclePlus);
     this.recordAttempt();
@@ -602,7 +605,7 @@ export class GameScene extends Phaser.Scene {
         anchorControl.text.setAlpha(1);
         anchorControl.zone.setInteractive();
       }
-      this.showCompanionMessage(t("companion.rescued", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.rescued", this.language));
     });
     return true;
   }
@@ -618,19 +621,19 @@ export class GameScene extends Phaser.Scene {
     if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
     const now = this.time.now;
     if (now < this.pushiAnchorCooldownUntil) {
-      this.showCompanionMessage(t("companion.cooldown", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.cooldown", this.language));
       return false;
     }
     const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
-      this.showCompanionMessage(t("companion.needBridge", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.needBridge", this.language));
       return false;
     }
     this.pushiAnchorBridge = chosen;
     this.pushiAnchorCooldownUntil = now + PUSHI_ANCHOR_COOLDOWN_MS;
     this.pushiCommandTarget = new Phaser.Math.Vector2(chosen.gap.x + chosen.gap.width / 2, this.worldGroundY - 25);
     this.soundFX?.playBridgeLock?.();
-    this.showCompanionMessage(t("companion.anchored", this.sdk?.getLanguage?.() ?? "ru"));
+    this.showCompanionMessage(t("companion.anchored", this.language));
     return true;
   }
 
@@ -680,28 +683,28 @@ export class GameScene extends Phaser.Scene {
   createHud() {
     const width = this.scale.width;
     this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(50);
-    this.hudTitle = this.add.text(26, 22, this.level.title.toUpperCase(), {
+    this.hudTitle = this.add.text(26, 22, this.localizedLevel.title.toUpperCase(), {
       fontFamily: "Nunito, sans-serif", fontSize: "15px", fontStyle: "900", color: "#e3f7ff",
       shadow: { color: "#5a7cff", blur: 12, fill: true }
     });
     this.hud.add(this.hudTitle);
-    this.objectiveText = this.add.text(26, 47, this.level.texts?.objective ?? this.level.description, {
+    this.objectiveText = this.add.text(26, 47, this.localizedLevel.description || this.level.description, {
       fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "800", color: "#8ea5d8"
     });
     this.hud.add(this.objectiveText);
     if (this.newCyclePlus) {
-      this.hud.add(this.add.text(width / 2, 22, "НОВЫЙ ЦИКЛ +  ·  ЗАБЕГ НА РЕКОРД", {
+      this.hud.add(this.add.text(width / 2, 22, t("game.newCyclePlus", this.language), {
         fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "900",
         color: "#ffd99a", stroke: "#17102f", strokeThickness: 3
       }).setOrigin(0.5));
     }
     this.hudButtons = {};
-    this.hudButtons.hint = this.createHudButton(width / 2 - 150, 30, 88, 30, "ПОДСКАЗКА", () => this.showGameplayHint());
+    this.hudButtons.hint = this.createHudButton(width / 2 - 150, 30, 88, 30, t("game.hint", this.language), () => this.showGameplayHint());
     if (this.level.id === 3) {
-      this.lampFocusButton = this.createHudButton(width / 2 - 48, 30, 76, 30, "СВЕТ", () => this.toggleLampFocus());
+      this.lampFocusButton = this.createHudButton(width / 2 - 48, 30, 76, 30, t("game.light", this.language), () => this.toggleLampFocus());
       this.hudButtons.lamp = this.lampFocusButton;
     }
-    this.shadowStatusText = this.add.text(width / 2 + 74, 30, "ПУТЬ 0/" + this.bridges.length, {
+    this.shadowStatusText = this.add.text(width / 2 + 74, 30, t("game.path", this.language, { crossed: 0, total: this.bridges.length }), {
       fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "900", color: "#8da8dd"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
     this.hud.add(this.shadowStatusText);
@@ -711,9 +714,9 @@ export class GameScene extends Phaser.Scene {
       align: "center", wordWrap: { width: Math.min(720, width - 48) }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(58).setAlpha(0);
     this.hud.add(this.hintText);
-    this.hudButtons.restart = this.createHudButton(width - 310, 30, 76, 30, "РЕСТАРТ", () => this.restartLevel());
-    this.hudButtons.menu = this.createHudButton(width - 222, 30, 68, 30, "МЕНЮ", () => this.returnToMenu());
-    this.hudButtons.pause = this.createHudButton(width - 140, 30, 76, 30, "ПАУЗА", () => this.togglePause());
+    this.hudButtons.restart = this.createHudButton(width - 310, 30, 76, 30, t("game.restart", this.language), () => this.restartLevel());
+    this.hudButtons.menu = this.createHudButton(width - 222, 30, 68, 30, t("game.menu", this.language), () => this.returnToMenu());
+    this.hudButtons.pause = this.createHudButton(width - 140, 30, 76, 30, t("game.pause", this.language), () => this.togglePause());
     this.muteHudButton = this.hudButtons.mute = this.createHudButton(width - 54, 30, 72, 30, this.getMuteLabel(), () => {
       this.soundFX?.toggleMute?.();
       this.muteHudButton?.label.setText(this.getMuteLabel());
@@ -775,10 +778,10 @@ export class GameScene extends Phaser.Scene {
     if (this.lampFocusActive) {
       // Recenter on the lamp so it remains reachable after the player has moved far right.
       camera.pan(this.lamp.x, this.lamp.y, 420, "Sine.easeInOut");
-      this.lampFocusButton.label.setText("АРЗОН");
+      this.lampFocusButton.label.setText(t("game.arzon", this.language));
     } else {
       camera.startFollow(this.player, true, 0.08, 0.08);
-      this.lampFocusButton.label.setText("СВЕТ");
+      this.lampFocusButton.label.setText(t("game.light", this.language));
     }
   }
 
@@ -815,25 +818,25 @@ export class GameScene extends Phaser.Scene {
         const crystal = this.obstacles.find(item => item.data.id === crystalId);
         this.applyGuidedHint(step, crystal);
         message = pendingSensor.data.requiresJump
-          ? "СВЕТ НАСТРОЕН. УДЕРЖИ ТЕНЬ НА СЕНСОРЕ И ПОПРОБУЙ ПРЫГНУТЬ, КОГДА ОН ЗАГОРИТСЯ."
-          : "СВЕТ НАСТРОЕН. ПОДОЖДИ, ПОКА СЕНСОР ЗАРЯДИТСЯ.";
+          ? t("game.hint.sensorJump", this.language)
+          : t("game.hint.sensorWait", this.language);
       }
     }
 
     if (!message) {
       const nextBridge = this.bridges.find(item => !this.crossedBridges.has(item.id));
       if (!nextBridge) {
-        message = "ОТЛИЧНО. ВСЕ МОСТЫ ПРОЙДЕНЫ — ИЩИ ПОРТАЛ.";
+        message = t("game.hint.allBridges", this.language);
       } else if (nextBridge.active) {
-        message = "МОСТ УЖЕ СОЗДАН. ПЕРЕЙДИ ПО НЕМУ ДО ДРУГОГО БЕРЕГА.";
+        message = t("game.hint.bridgeCreated", this.language);
       } else {
         const step = steps.find(item => item.action === "build-bridge" && item.gapId === nextBridge.gap.id);
         if (step) {
           const crystal = this.obstacles.find(item => item.data.id === nextBridge.obstacleId);
           this.applyGuidedHint(step, crystal);
-          message = "МОСТ НАСТРОЕН. ПЕРЕЙДИ НА ДРУГОЙ БЕРЕГ — КРИСТАЛЛ НЕ СДВИНЕТСЯ, ПОКА ТЫ ПЕРЕСЕКАЕШЬ МОСТ.";
+          message = t("game.hint.bridgeSet", this.language);
         } else {
-          message = this.level.texts?.crystalHint ?? "ИЗМЕНИ ПОЛОЖЕНИЕ ЛАМПЫ, ЧТОБЫ ИЗМЕНИТЬ ТЕНЬ.";
+          message = this.localizedLevel.texts?.[0] ?? t("game.hint.changeLamp", this.language);
         }
       }
     }
@@ -844,7 +847,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   getMuteLabel() {
-    return this.soundFX?.isMuted?.() ? "ЗВУК: ВЫКЛ" : "ЗВУК: ВКЛ";
+    return t(this.soundFX?.isMuted?.() ? "game.soundOff" : "game.soundOn", this.language);
   }
 
   createTouchControls() {
@@ -881,7 +884,7 @@ export class GameScene extends Phaser.Scene {
     addControl(56, h - 62, "◀", "left");
     addControl(124, h - 62, "▶", "right");
     addControl(this.scale.width - 68, h - 66, "↑", "jump", 66);
-    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, "ПУШИ", "anchor", 74);
+    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, t("game.pushiButton", this.language), "anchor", 74);
   }
 
   layoutTouchControls(width = this.scale.width, height = this.scale.height) {
@@ -1209,7 +1212,7 @@ export class GameScene extends Phaser.Scene {
 
   createFinalActHud() {
     if (this.level.id !== 20) return;
-    this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.sdk?.getLanguage?.() ?? "ru"), {
+    this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#b9d9ff", stroke: "#11132d", strokeThickness: 3
     }).setOrigin(0.5).setScrollFactor(0).setDepth(55);
@@ -1218,7 +1221,7 @@ export class GameScene extends Phaser.Scene {
   enterFinalPhase(phase) {
     if (this.level.id !== 20 || phase <= (this.finalPhase ?? 1)) return;
     this.finalPhase = phase;
-    const language = this.sdk?.getLanguage?.() ?? "ru";
+    const language = this.language;
     const labels = [null, t("level.20.phase1", language), t("level.20.phase2", language), t("level.20.phase3", language)];
     this.finalActText?.setText(labels[phase] ?? "");
     this.finalActText?.setColor(phase === 1 ? "#b9d9ff" : phase === 2 ? "#d9b9ff" : "#ffe1a3");
@@ -1274,16 +1277,16 @@ export class GameScene extends Phaser.Scene {
     const width = Math.min(430, this.scale.width - 32);
     const panelHeight = Math.min(430, this.scale.height - 24);
     panel.add(this.add.rectangle(0, 0, width, panelHeight, 0x080b22, 0.985).setStrokeStyle(2, 0x8b7aff, 1));
-    panel.add(this.add.text(0, compact ? -148 : -174, "ПАУЗА", { fontFamily: "Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
+    panel.add(this.add.text(0, compact ? -148 : -174, t("game.pauseTitle", this.language), { fontFamily: "Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
     const positions = compact ? [-108, -66, -24, 18, 60, 102, 144] : [-112, -62, -12, 34, 82, 132, 178];
     const button = (index, label, callback) => this.createPauseButton(panel, 0, positions[index], label, callback, width - 64);
-    button(0, "ПРОДОЛЖИТЬ", () => this.closePause());
-    button(1, "ПЕРЕЗАПУСТИТЬ УРОВЕНЬ", () => this.restartLevel());
-    button(2, "ГРОМКОСТЬ SFX / МУЗЫКИ  −", () => this.soundFX?.setMasterVolume?.(Math.max(0.03, (this.soundFX.getMasterVolume?.() ?? 0.24) - 0.03)));
-    button(3, "ГРОМКОСТЬ SFX / МУЗЫКИ  +", () => this.soundFX?.setMasterVolume?.(Math.min(0.4, (this.soundFX.getMasterVolume?.() ?? 0.24) + 0.03)));
-    button(4, "ПОЛНЫЙ ЭКРАН", () => this.scale.toggleFullscreen());
-    button(5, "В ГЛАВНОЕ МЕНЮ", () => this.returnToMenu());
-    button(6, "ХИТБОКСЫ: F3", () => this.toggleHitboxDebug());
+    button(0, t("game.resume", this.language), () => this.closePause());
+    button(1, t("game.restartLevel", this.language), () => this.restartLevel());
+    button(2, t("game.volumeDown", this.language), () => this.soundFX?.setMasterVolume?.(Math.max(0.03, (this.soundFX.getMasterVolume?.() ?? 0.24) - 0.03)));
+    button(3, t("game.volumeUp", this.language), () => this.soundFX?.setMasterVolume?.(Math.min(0.4, (this.soundFX.getMasterVolume?.() ?? 0.24) + 0.03)));
+    button(4, t("game.fullscreen", this.language), () => this.scale.toggleFullscreen());
+    button(5, t("game.mainMenu", this.language), () => this.returnToMenu());
+    button(6, t("game.hitboxes", this.language), () => this.toggleHitboxDebug());
   }
 
   createPauseButton(parent, x, y, label, callback, width) {
@@ -1310,18 +1313,17 @@ export class GameScene extends Phaser.Scene {
   createLevelIntro() {
     const width = this.scale.width;
     const height = this.scale.height;
-    const title = this.add.text(width / 2, height * 0.225, this.level.texts?.intro ?? this.level.title.toUpperCase(), {
+    const title = this.add.text(width / 2, height * 0.225, this.localizedLevel.title.toUpperCase(), {
       fontFamily: "Nunito, sans-serif", fontSize: Math.max(18, Math.min(30, height * 0.055)) + "px", fontStyle: "900", color: "#dffaff",
       shadow: { color: "#648cff", blur: 18, fill: true }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
-    const subtitle = this.add.text(width / 2, height * 0.282, this.level.subtitle ?? "", {
+    const subtitle = this.add.text(width / 2, height * 0.282, this.localizedLevel.subtitle ?? "", {
       fontFamily: "Nunito, sans-serif", fontSize: Math.max(10, Math.min(15, height * 0.026)) + "px", fontStyle: "800", color: "#9eaddc"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
-    const lore = this.add.text(width / 2, height * 0.332, this.level.lore ?? "", {
+    const lore = this.add.text(width / 2, height * 0.332, this.localizedLevel.lore ?? "", {
       fontFamily: "Nunito, sans-serif", fontSize: Math.max(9, Math.min(12, height * 0.021)) + "px",
       fontStyle: "700", color: "#8c9ed0", align: "center", wordWrap: { width: width - 48 }
     }).setOrigin(.5).setScrollFactor(0).setDepth(60);
-    if (this.level.id === 10) lore.setText("ЗА ПЕРВЫМ МОСТОМ АРЗОН НАХОДИТ ПУШИ, ЗАПЕРТУЮ В ФИОЛЕТОВОМ КРИСТАЛЛЕ.");
     this.levelIntroTexts = [title, subtitle, lore];
     this.tweens.add({ targets: this.levelIntroTexts, alpha: 0, delay: 4200, duration: 900,
       onComplete: () => { this.levelIntroTexts?.forEach(item => item.destroy()); this.levelIntroTexts = null; } });
@@ -1452,7 +1454,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.shadowStatusText) return;
     const crossed = this.crossedBridges?.size ?? 0;
     const total = this.bridges?.length ?? 0;
-    this.shadowStatusText.setText("ПУТЬ " + crossed + "/" + total);
+    this.shadowStatusText.setText(t("game.path", this.language, { crossed, total }));
     this.shadowStatusText.setColor(crossed >= total ? "#9fffd8" : "#8da8dd");
   }
 
@@ -1768,28 +1770,27 @@ export class GameScene extends Phaser.Scene {
     const width = Math.min(620, this.scale.width - 28);
     const height = Math.min(440, this.scale.height - 24);
     panel.add(this.add.rectangle(0, 0, width, height, 0x100e2c, 0.97).setStrokeStyle(2, 0xffd28a, 0.95));
-    panel.add(this.add.text(0, -height / 2 + 42, "ЦИКЛ РАЗОРВАН", {
+    panel.add(this.add.text(0, -height / 2 + 42, t("game.epilogue.title", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: this.scale.width < 520 ? "23px" : "31px",
       fontStyle: "900", color: "#ffe2a6", shadow: { color: "#ffb86b", blur: 18, fill: true }
     }).setOrigin(0.5));
-    panel.add(this.add.text(0, -height / 2 + 76, "ЗАЛ СЛАВЫ", {
+    panel.add(this.add.text(0, -height / 2 + 76, t("game.epilogue.hall", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "900",
       color: "#bcaeff"
     }).setOrigin(0.5));
-    const story = "Арзон был первой искрой, потерявшей своё имя в бесконечном повторении.\nПуши хранил его свет — даже когда весь мир забывал рассвет.\nТеперь их свет стал новым утром. И этот путь больше не повторится.";
+    const story = t("game.epilogue.story", this.language);
     panel.add(this.add.text(0, -height / 2 + 116, story, {
       fontFamily: "Nunito, sans-serif", fontSize: this.scale.width < 520 ? "10px" : "13px",
       fontStyle: "700", color: "#d5d4f2", align: "center", lineSpacing: 8,
       wordWrap: { width: width - 44 }
     }).setOrigin(0.5));
-    const timeLabel = Math.floor(totalTime / 60) + " МИН " + Math.floor(totalTime % 60) + " СЕК";
-    panel.add(this.add.text(0, 12, "ЗВЁЗДЫ  " + stars + " / 60     •     ВРЕМЯ  " + timeLabel +
-      "\nПОПЫТКИ  " + attempts, {
+    const timeLabel = Math.floor(totalTime / 60) + " " + t("game.minutes", this.language) + " " + Math.floor(totalTime % 60) + " " + t("game.seconds", this.language);
+    panel.add(this.add.text(0, 12, t("game.epilogue.stats", this.language, { stars, time: timeLabel }) + "\n" + t("game.epilogue.attempts", this.language, { attempts }), {
       fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#aeeeff", align: "center", lineSpacing: 9
     }).setOrigin(0.5));
-    this.createPanelButton(panel, 0, height / 2 - 76, Math.min(260, width - 54), 44, "НОВЫЙ ЦИКЛ +", () => this.startNewCyclePlus());
-    this.createPanelButton(panel, 0, height / 2 - 25, 170, 30, "В ГЛАВНОЕ МЕНЮ", () => this.returnToMenu(), true);
+    this.createPanelButton(panel, 0, height / 2 - 76, Math.min(260, width - 54), 44, t("game.epilogue.newCycle", this.language), () => this.startNewCyclePlus());
+    this.createPanelButton(panel, 0, height / 2 - 25, 170, 30, t("game.epilogue.return", this.language), () => this.returnToMenu(), true);
     const score = Number(progress.currentRunTime ?? totalTime);
     this.sdk?.submitLeaderboardScore?.(score);
     this.sdk?.gameplayStop?.();
@@ -1804,7 +1805,7 @@ export class GameScene extends Phaser.Scene {
       cycleRuns: (Number(progress.cycleRuns) || 0) + 1,
       currentRunTime: 0
     });
-    this.scene.start("GameScene", { levelIndex: 0, newCyclePlus: true, runTimeMs: 0 });
+    this.scene.start("GameScene", { levelIndex: 0, newCyclePlus: true, runTimeMs: 0, language: this.language });
   }
 
   recordAttempt() {
@@ -1872,23 +1873,23 @@ export class GameScene extends Phaser.Scene {
     const panelWidth = Math.min(470, this.scale.width - 36);
     const backdrop = this.add.rectangle(0, 0, panelWidth, 286, 0x090d28, 0.985).setStrokeStyle(2, 0x8b7aff, 1);
     panel.add(backdrop);
-    panel.add(this.add.text(0, -83, finalLevel ? "ЦИКЛ РАЗОМКНУТ" : "УРОВЕНЬ ПРОЙДЕН", {
+    panel.add(this.add.text(0, -83, finalLevel ? t("game.completion.finalTitle", this.language) : t("game.completion.levelTitle", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "25px", fontStyle: "900", color: "#dffaff"
     }).setOrigin(0.5));
-    panel.add(this.add.text(0, -35, finalLevel ? (this.level.texts?.completion ?? "Ты изменил ход последнего цикла.") : "Арзон и Пуши продолжают путь.", {
+    panel.add(this.add.text(0, -35, finalLevel ? t("game.completion.finalStory", this.language) : t("game.completion.story", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "800", color: "#aab9e9", align: "center",
       wordWrap: { width: 390 }
     }).setOrigin(0.5));
     const seconds = (this.levelElapsed / 1000).toFixed(1);
-    panel.add(this.add.text(0, 8, "ВРЕМЯ: " + seconds + " СЕК.", {
+    panel.add(this.add.text(0, 8, t("game.completion.time", this.language, { seconds }), {
       fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900", color: "#78eaff"
     }).setOrigin(0.5));
-    const mainLabel = finalLevel ? "ВЕРНУТЬСЯ В МЕНЮ" : "СЛЕДУЮЩИЙ УРОВЕНЬ";
+    const mainLabel = finalLevel ? t("game.completion.return", this.language) : t("game.completion.next", this.language);
     this.createPanelButton(panel, 0, 65, Math.min(250, panelWidth - 48), 42, mainLabel, () => {
       if (finalLevel) this.returnToMenu();
       else this.startLevel(this.levelIndex + 1);
     });
-    this.createPanelButton(panel, 0, 119, 160, 32, "ПОВТОРИТЬ", () => this.restartLevel(), true);
+    this.createPanelButton(panel, 0, 119, 160, 32, t("game.completion.retry", this.language), () => this.restartLevel(), true);
     this.cameras.main.fadeIn(180);
   }
 
@@ -1945,7 +1946,8 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(260, 7, 7, 20);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.restart({
-      levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs
+      levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
+      language: this.language
     }));
   }
 
@@ -1954,7 +1956,8 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(380, 7, 7, 20);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("GameScene", {
-      levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs
+      levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
+      language: this.language
     }));
   }
 
