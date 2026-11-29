@@ -668,6 +668,22 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  applyGuidedHint(step, crystal) {
+    if (!step || !this.lamp) return;
+    if (crystal?.data.patrol) {
+      const patrol = crystal.data.patrol;
+      const axis = patrol.axis === "y" ? "y" : "x";
+      crystal[axis] = Number(patrol.start);
+      crystal.heldForCrossing = true;
+      crystal.art.setPosition(crystal.x + crystal.width / 2, crystal.y + crystal.height / 2);
+      crystal.physicsBody?.updateFromGameObject();
+      crystal.core.setPosition(crystal.art.x, crystal.art.y);
+      crystal.detail?.setPosition(crystal.art.x, crystal.art.y);
+      crystal.halo.setPosition(crystal.art.x, crystal.art.y);
+    }
+    this.moveLampTo(step.x, step.y);
+  }
+
   showGameplayHint() {
     if (!this.hintText || this.transitioning || this.dead || this.completed) return;
     const steps = this.level.hintSteps ?? (this.level.hintPosition
@@ -681,9 +697,12 @@ export class GameScene extends Phaser.Scene {
     if (pendingSensor) {
       const step = steps.find(item => item.action === "charge-sensor" && item.sensorId === pendingSensor.data.id);
       if (step) {
+        const crystalId = step.crystalId ?? pendingSensor.data.crystalId;
+        const crystal = this.obstacles.find(item => item.data.id === crystalId);
+        this.applyGuidedHint(step, crystal);
         message = pendingSensor.data.requiresJump
-          ? `ПУШИ ЖДЁТ ТВОЕГО ПРЫЖКА. УДЕРЖИ ТЕНЬ НА СЕНСОРЕ · СВЕТ X:${Math.round(step.x)} Y:${Math.round(step.y)}`
-          : `НАПРАВЬ ТЕНЬ НА СЕНСОР ${pendingSensor.data.id.toUpperCase()} · СВЕТ X:${Math.round(step.x)} Y:${Math.round(step.y)}`;
+          ? "СВЕТ НАСТРОЕН. УДЕРЖИ ТЕНЬ НА СЕНСОРЕ И ПОПРОБУЙ ПРЫГНУТЬ, КОГДА ОН ЗАГОРИТСЯ."
+          : "СВЕТ НАСТРОЕН. ПОДОЖДИ, ПОКА СЕНСОР ЗАРЯДИТСЯ.";
       }
     }
 
@@ -697,9 +716,8 @@ export class GameScene extends Phaser.Scene {
         const step = steps.find(item => item.action === "build-bridge" && item.gapId === nextBridge.gap.id);
         if (step) {
           const crystal = this.obstacles.find(item => item.data.id === nextBridge.obstacleId);
-          message = crystal?.data.patrol
-            ? `ПОЙМАЙ МОМЕНТ, КОГДА КРИСТАЛЛ ЗАМРЁТ В УДОБНОЙ ТОЧКЕ · СВЕТ X:${Math.round(step.x)} Y:${Math.round(step.y)}`
-            : `ПЕРЕМЕСТИ ЛАМПУ В ТОЧКУ X:${Math.round(step.x)} Y:${Math.round(step.y)} — ТЕНЬ СОЕДИНИТ БЕРЕГА.`;
+          this.applyGuidedHint(step, crystal);
+          message = "МОСТ НАСТРОЕН. ПЕРЕЙДИ НА ДРУГОЙ БЕРЕГ — КРИСТАЛЛ НЕ СДВИНЕТСЯ, ПОКА ТЫ ПЕРЕСЕКАЕШЬ МОСТ.";
         } else {
           message = this.level.texts?.crystalHint ?? "ИЗМЕНИ ПОЛОЖЕНИЕ ЛАМПЫ, ЧТОБЫ ИЗМЕНИТЬ ТЕНЬ.";
         }
