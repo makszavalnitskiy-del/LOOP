@@ -109,7 +109,7 @@ export const LEVELS = [
     gaps: [{ id: "resonance-gap", bridgeId: "bridge-1", x: 420, y: 496, width: 280, height: 104 }],
     obstacles: [
       { id: "bridge-crystal", type: "crystal", x: 310, y: 345, width: 150, height: 70, color: 0x77eaff, movable: false, patrol: null, bridgeId: "bridge-1" },
-      { id: "laser-barrier", type: "barrier", x: 1050, y: 390, width: 24, height: 212, color: 0xff4fd8, movable: false, patrol: null, sensorId: "sensor-lock" }
+      { id: "laser-barrier", type: "barrier", x: 1050, y: 390, width: 24, height: 210, color: 0xff4fd8, movable: false, patrol: null, sensorId: "sensor-lock" }
     ],
     sensors: [{ id: "sensor-lock", type: "shadow-sensor", x: 340, y: 365, width: 58, height: 58, requiredHold: 1200, targetObstacleId: "laser-barrier", color: 0x9d83ff }],
     lampBounds: { minX: 65, maxX: 390, minY: 95, maxY: 330 },
@@ -160,7 +160,7 @@ export const LEVELS = [
     obstacles: [
       { id: "crystal-static", type: "crystal", x: 320, y: 330, width: 220, height: 74, color: 0x70eaff, movable: false, patrol: null, bridgeId: "bridge-1" },
       { id: "crystal-patrol", type: "crystal", x: 700, y: 310, width: 220, height: 76, color: 0xd08cff, movable: true, patrol: { axis: "x", min: 680, max: 760, speed: 92, start: 700, direction: 1 }, bridgeId: "bridge-2" },
-      { id: "final-laser", type: "barrier", x: 1510, y: 390, width: 26, height: 212, color: 0xff4fd8, movable: false, patrol: null, sensorId: "final-sensor" }
+      { id: "final-laser", type: "barrier", x: 1510, y: 390, width: 26, height: 210, color: 0xff4fd8, movable: false, patrol: null, sensorId: "final-sensor" }
     ],
     sensors: [{ id: "final-sensor", type: "shadow-sensor", x: 450, y: 360, width: 64, height: 64, requiredHold: 1500, targetObstacleId: "final-laser", color: 0x9d83ff }],
     lampBounds: { minX: 95, maxX: 335, minY: 105, maxY: 270 },
