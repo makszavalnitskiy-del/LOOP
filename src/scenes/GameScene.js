@@ -887,6 +887,11 @@ export class GameScene extends Phaser.Scene {
     for (const obstacle of this.obstacles ?? []) {
       const body = obstacle.physicsBody;
       if (body?.enable) g.strokeRect(body.x, body.y, body.width, body.height);
+      if (obstacle.data.type === "crystal") {
+        g.lineStyle(1.5, 0xc18cff, 0.95);
+        g.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+        g.lineStyle(2, 0xffc36b, 0.95);
+      }
     }
     g.lineStyle(2, 0x6deaff, 0.95);
     for (const item of this.bridges ?? []) {
