@@ -605,7 +605,7 @@ export class GameScene extends Phaser.Scene {
         anchorControl.text.setAlpha(1);
         anchorControl.zone.setInteractive();
       }
-      this.showCompanionMessage(t("companion.rescued", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.rescued", this.language));
     });
     return true;
   }
@@ -621,19 +621,19 @@ export class GameScene extends Phaser.Scene {
     if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
     const now = this.time.now;
     if (now < this.pushiAnchorCooldownUntil) {
-      this.showCompanionMessage(t("companion.cooldown", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.cooldown", this.language));
       return false;
     }
     const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
-      this.showCompanionMessage(t("companion.needBridge", this.sdk?.getLanguage?.() ?? "ru"));
+      this.showCompanionMessage(t("companion.needBridge", this.language));
       return false;
     }
     this.pushiAnchorBridge = chosen;
     this.pushiAnchorCooldownUntil = now + PUSHI_ANCHOR_COOLDOWN_MS;
     this.pushiCommandTarget = new Phaser.Math.Vector2(chosen.gap.x + chosen.gap.width / 2, this.worldGroundY - 25);
     this.soundFX?.playBridgeLock?.();
-    this.showCompanionMessage(t("companion.anchored", this.sdk?.getLanguage?.() ?? "ru"));
+    this.showCompanionMessage(t("companion.anchored", this.language));
     return true;
   }
 
@@ -1212,7 +1212,7 @@ export class GameScene extends Phaser.Scene {
 
   createFinalActHud() {
     if (this.level.id !== 20) return;
-    this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.sdk?.getLanguage?.() ?? "ru"), {
+    this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.language), {
       fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#b9d9ff", stroke: "#11132d", strokeThickness: 3
     }).setOrigin(0.5).setScrollFactor(0).setDepth(55);
@@ -1221,7 +1221,7 @@ export class GameScene extends Phaser.Scene {
   enterFinalPhase(phase) {
     if (this.level.id !== 20 || phase <= (this.finalPhase ?? 1)) return;
     this.finalPhase = phase;
-    const language = this.sdk?.getLanguage?.() ?? "ru";
+    const language = this.language;
     const labels = [null, t("level.20.phase1", language), t("level.20.phase2", language), t("level.20.phase3", language)];
     this.finalActText?.setText(labels[phase] ?? "");
     this.finalActText?.setColor(phase === 1 ? "#b9d9ff" : phase === 2 ? "#d9b9ff" : "#ffe1a3");
