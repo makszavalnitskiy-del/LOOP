@@ -252,6 +252,24 @@ test("level 3 moving barriers never seal the player's ground-level route", () =>
   }
 });
 
+test("every sensor hint identifies the exact crystal that must cast its shadow", () => {
+  for (const level of LEVELS) {
+    for (const sensor of level.sensors ?? []) {
+      const hint = level.hintSteps?.find(item => item.action === "charge-sensor" && item.sensorId === sensor.id);
+      assert.ok(hint, `level ${level.id}: missing hint for ${sensor.id}`);
+      const crystal = crystalsFor(level).find(item => item.id === hint.crystalId);
+      assert.ok(crystal, `level ${level.id}: sensor hint must reference an existing crystal`);
+      if (sensor.crystalId) assert.equal(hint.crystalId, sensor.crystalId);
+      const projection = ShadowProjection.calculate({
+        lightX: hint.x, lightY: hint.y, obstacle: crystal,
+        groundY: level.world.groundY, gapStart: 0, gapEnd: level.world.width
+      });
+      assert.equal(ShadowProjection.intersectsRect(projection.polygon, sensor), true,
+        `level ${level.id}: guided hint does not illuminate ${sensor.id}`);
+    }
+  }
+});
+
 test("level 3 moving crystals are wide and slow enough to make timing forgiving", () => {
   const level = getLevelById(3);
   const crystals = level.obstacles.filter(item => item.type === "crystal");
