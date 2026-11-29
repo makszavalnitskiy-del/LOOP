@@ -20,8 +20,9 @@ export function resolveBridgeShadow(bridge, now, liveShadow) {
   return liveShadow;
 }
 
-export function shouldShowPushiRescue(levelId, progress = {}) {
-  return Number(levelId) === 10 && !Boolean(progress?.pushiDiscovered);
+export function shouldShowPushiRescue(levelId, cloudProgress = {}, localProgress = {}) {
+  const discovered = Boolean(cloudProgress?.pushiDiscovered || localProgress?.pushiDiscovered);
+  return Number(levelId) === 10 && !discovered;
 }
 
 export function findPushiAnchorTarget(bridges, obstacles, playerX, maxDistance = 560) {
