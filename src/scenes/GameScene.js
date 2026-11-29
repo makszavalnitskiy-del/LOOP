@@ -1,7 +1,7 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
-import { anchorShadowBridge, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
+import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
@@ -610,12 +610,7 @@ export class GameScene extends Phaser.Scene {
       this.showCompanionMessage("ПУШИ НУЖНО НЕМНОГО ВРЕМЕНИ, ЧТОБЫ ВОССТАНОВИТЬ РЕЗОНАНС.");
       return false;
     }
-    const candidates = this.bridges
-      .filter(item => item.active && !item.fixed && item.shadow?.active && this.obstacles.find(o => o.data.id === item.obstacleId)?.data.patrol)
-      .map(item => ({ item, distance: Math.abs(item.gap.x + item.gap.width / 2 - this.player.x) }))
-      .filter(entry => entry.distance < 560)
-      .sort((a, b) => a.distance - b.distance);
-    const chosen = candidates[0]?.item;
+    const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
       this.showCompanionMessage("СНАЧАЛА СОЗДАЙ ТЕНЬ МОСТА. ПУШИ МОЖЕТ УДЕРЖАТЬ ТОЛЬКО ДВИЖУЩИЙСЯ КРИСТАЛЛ.");
       return false;
