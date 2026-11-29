@@ -44,7 +44,14 @@ export class MenuScene extends Phaser.Scene {
       this.scale.off("resize", this.handleResize, this);
       this.stars = [];
       this.starsGraphics = null;
-      this.ui?.destroy(true);
+      this.backgroundGraphics = null;
+      this.backgroundLine = null;
+      this.backgroundGlow = null;
+      this.backgroundLowerGlow = null;
+      if (this.ui) {
+        for (const child of this.ui.list) this.tweens.killTweensOf(child);
+        this.ui.destroy(true);
+      }
       this.ui = null;
     });
   }
