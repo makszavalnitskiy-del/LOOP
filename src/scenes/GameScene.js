@@ -890,6 +890,22 @@ export class GameScene extends Phaser.Scene {
     const g = this.arzonLegs;
     g.clear();
     const phase = moving ? Math.sin(time / 88) : 0;
+    // Volumetric forearms and small palms give the flame spirit a readable humanoid silhouette.
+    for (const side of [-1, 1]) {
+      const armSwing = moving ? -phase * side * 4 : Math.sin(time / 420) * side;
+      const shoulder = { x: side * 17, y: -7 };
+      const elbow = { x: side * (23 + armSwing * 0.45), y: 5 + Math.abs(armSwing) * 0.2 };
+      const hand = { x: side * (25 + armSwing), y: 15 + Math.max(0, armSwing) * 0.35 };
+      g.lineStyle(7, 0x10356f, 0.98);
+      g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
+      g.lineBetween(elbow.x, elbow.y, hand.x, hand.y);
+      g.lineStyle(2, 0x71eaff, 0.78);
+      g.lineBetween(shoulder.x - side * 1.5, shoulder.y, elbow.x - side * 1.5, elbow.y);
+      g.fillStyle(0x0b2555, 1);
+      g.fillCircle(hand.x, hand.y, 4.2);
+      g.fillStyle(0x8df5ff, 0.92);
+      g.fillCircle(hand.x - side, hand.y - 1.5, 1.6);
+    }
     for (let index = 0; index < 2; index++) {
       const side = index === 0 ? -1 : 1;
       const swing = phase * side * 6;
