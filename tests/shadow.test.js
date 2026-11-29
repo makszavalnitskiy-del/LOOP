@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS, LEVELS, getLevelById, getLevelCount, getNextLevelId } from "../src/data/levels.js";
 import { ShadowProjection } from "../src/mechanics/shadows/ShadowProjection.js";
-import { anchorShadowBridge, resolveBridgeShadow, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
+import { anchorShadowBridge, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
 
 const sampleGap = { groundY: 496, gapStart: 400, gapEnd: 620 };
 const sampleObstacle = { x: 280, y: 360, width: 120, height: 60 };
@@ -534,4 +534,11 @@ test("Pushi cannot override a permanent bridge lock or anchor an inactive bridge
   assert.equal(anchorShadowBridge(fixed, 100), false);
   assert.equal(anchorShadowBridge(inactive, 100), false);
   assert.equal(resolveBridgeShadow(fixed, 500, null), fixedShadow);
+});
+
+test("the level-ten rescue is shown once and survives replay and reload", () => {
+  assert.equal(shouldShowPushiRescue(9, {}), false);
+  assert.equal(shouldShowPushiRescue(10, {}), true);
+  assert.equal(shouldShowPushiRescue(10, { pushiDiscovered: true }), false);
+  assert.equal(shouldShowPushiRescue(11, {}), false);
 });
