@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS, LEVELS, getLevelById, getLevelCount, getNextLevelId } from "../src/data/levels.js";
 import { ShadowProjection } from "../src/mechanics/shadows/ShadowProjection.js";
+import { t } from "../src/i18n/translations.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
 
 const sampleGap = { groundY: 496, gapStart: 400, gapEnd: 620 };
@@ -565,4 +566,14 @@ test("Pushi never anchors a fixed, inactive, or currently unformed bridge", () =
   ];
   const obstacles = ["fixed", "inactive", "fading"].map(id => ({ data: { id, patrol: { axis: "x" } } }));
   assert.equal(findPushiAnchorTarget(bridges, obstacles, 300), null);
+});
+
+test("Pushi rescue and ability messages are localized in Russian and English", () => {
+  for (const key of ["rescued", "cooldown", "needBridge", "anchored"]) {
+    const ru = t(`companion.${key}`, "ru");
+    const en = t(`companion.${key}`, "en");
+    assert.ok(ru.length > 10, `missing Russian companion.${key}`);
+    assert.ok(en.length > 10, `missing English companion.${key}`);
+    assert.doesNotMatch(en, /[А-Яа-яЁё]/, `English companion.${key} contains Russian text`);
+  }
 });
