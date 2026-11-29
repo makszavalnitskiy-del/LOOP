@@ -593,7 +593,7 @@ test("the three finale phase labels are present in Russian and English", () => {
 
 test("gameplay HUD, hints, pause and completion copy exists in both languages", () => {
   const keys = [
-    "game.newCyclePlus", "game.hint", "game.light", "game.arzon", "game.path",
+    "game.newCyclePlus", "game.hint", "game.light", "game.arzon", "game.pushiButton", "game.path",
     "game.restart", "game.menu", "game.pause", "game.soundOn", "game.soundOff",
     "game.hint.sensorJump", "game.hint.sensorWait", "game.hint.allBridges",
     "game.hint.bridgeCreated", "game.hint.bridgeSet", "game.hint.changeLamp",
