@@ -25,6 +25,7 @@ export class MenuScene extends Phaser.Scene {
     this.sdk = this.registry.get("YandexSDK") ?? YandexSDK;
     this.soundFX = this.registry.get("SoundFX") ?? this.registry.get("soundFX") ?? null;
     this.soundFX?.setLevelAtmosphere?.(0);
+    this.soundFX?.startAmbient?.();
     this.language = normalizeLanguage(this.sdk?.getLanguage?.() ?? detectLanguage());
     this.progress = this.readProgress();
     this.createBackground(this.scale.width, this.scale.height);
