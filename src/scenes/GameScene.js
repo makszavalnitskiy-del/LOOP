@@ -525,12 +525,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const start = this.level.playerStart;
-    let savedProgress = this.progressData;
+    let localProgress = {};
     try {
-      const legacyProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
-      savedProgress = { ...legacyProgress, ...this.progressData };
+      localProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
     } catch {}
-    const encounter = shouldShowPushiRescue(this.level.id, savedProgress);
+    const encounter = shouldShowPushiRescue(this.level.id, this.progressData, localProgress);
     const spawnX = encounter ? 760 : start.x - 55;
     const spawnY = encounter ? this.worldGroundY - 25 : start.y + 21;
     this.pushiDiscovered = !encounter;
