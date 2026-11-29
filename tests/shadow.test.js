@@ -541,6 +541,8 @@ test("the level-ten rescue is shown once and survives replay and reload", () => 
   assert.equal(shouldShowPushiRescue(9, {}), false);
   assert.equal(shouldShowPushiRescue(10, {}), true);
   assert.equal(shouldShowPushiRescue(10, { pushiDiscovered: true }), false);
+  assert.equal(shouldShowPushiRescue(10, { pushiDiscovered: false }, { pushiDiscovered: true }), false,
+    "a stale cloud false value must not erase the local rescue milestone");
   assert.equal(shouldShowPushiRescue(11, {}), false);
 });
 
