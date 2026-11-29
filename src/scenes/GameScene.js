@@ -842,7 +842,7 @@ export class GameScene extends Phaser.Scene {
       graphic.fillStyle(0x20295b, 0.72); graphic.fillCircle(x, y, width / 2);
       graphic.lineStyle(2, 0x6deaff, 0.72); graphic.strokeCircle(x, y, width / 2);
       const text = this.add.text(x, y, label, {
-        fontFamily: "Nunito, sans-serif", fontSize: "22px", fontStyle: "900", color: "#e5fbff"
+        fontFamily: "Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
       const zone = this.add.zone(x, y, width, width).setInteractive().setScrollFactor(0).setDepth(53);
       zone.on("pointerdown", pointer => {
@@ -862,12 +862,12 @@ export class GameScene extends Phaser.Scene {
     addControl(56, h - 62, "◀", "left");
     addControl(124, h - 62, "▶", "right");
     addControl(this.scale.width - 68, h - 66, "↑", "jump", 66);
-    if (this.level.companionAvailable) addControl(this.scale.width - 148, h - 66, "П", "anchor", 66);
+    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, "ПУШИ", "anchor", 74);
   }
 
   layoutTouchControls(width = this.scale.width, height = this.scale.height) {
     for (const control of this.touchControls ?? []) {
-      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : control.action === "anchor" ? width - 148 : width - 68;
+      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : control.action === "anchor" ? width - 160 : width - 68;
       const y = height - (control.action === "jump" || control.action === "anchor" ? 66 : 62);
       const radius = control.width / 2;
       control.graphic.clear();
