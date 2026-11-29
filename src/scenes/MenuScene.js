@@ -291,20 +291,21 @@ export class MenuScene extends Phaser.Scene {
     graphics.fillRoundedRect(x - width / 2, y - height / 2, width, height, 12);
     graphics.lineStyle(1.4, completed ? 0x8c83ff : 0x718aff, completed ? 0.78 : 0.4);
     graphics.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 12);
-    const id = this.add.text(x, y - 31, idLabel, {
-      fontFamily: "Nunito, sans-serif", fontSize: "17px", fontStyle: "bold",
+    const compactScale = Phaser.Math.Clamp(height / 108, 0.66, 1.15);
+    const id = this.add.text(x, y - height * 0.29, idLabel, {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(12, Math.round(17 * compactScale)) + "px", fontStyle: "bold",
       color: unlocked ? "#e9f8ff" : "#70789e"
     }).setOrigin(0.5);
-    const name = this.add.text(x, y - 8, levelName, {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "bold",
+    const name = this.add.text(x, y - height * 0.075, levelName, {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(9 * compactScale)) + "px", fontStyle: "bold",
       color: unlocked ? "#b9caff" : "#666e91", align: "center",
       wordWrap: { width: width - 12 }, maxLines: 2
     }).setOrigin(0.5);
-    const starText = this.add.text(x, y + 18, stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆", {
-      fontFamily: "Nunito, sans-serif", fontSize: "15px", color: stars ? "#ffd98a" : "#555d83"
+    const starText = this.add.text(x, y + height * 0.17, stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(11, Math.round(15 * compactScale)) + "px", color: stars ? "#ffd98a" : "#555d83"
     }).setOrigin(0.5);
-    const timeText = this.add.text(x, y + 39, bestTime ? bestTime.toFixed(1) + "s" : (unlocked ? "—" : "LOCKED"), {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "bold", color: "#7f91c7"
+    const timeText = this.add.text(x, y + height * 0.35, bestTime ? bestTime.toFixed(1) + "s" : (unlocked ? "—" : "LOCKED"), {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(9 * compactScale)) + "px", fontStyle: "bold", color: "#7f91c7"
     }).setOrigin(0.5);
     const zone = this.add.zone(x, y, width, height).setInteractive({ useHandCursor: unlocked });
     if (unlocked) {
