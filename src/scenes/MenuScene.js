@@ -372,7 +372,7 @@ export class MenuScene extends Phaser.Scene {
     this.sdk?.gameplayStart?.();
     this.cameras.main.fadeOut(420, 7, 7, 20);
     this.cameras.main.once("camerafadeoutcomplete", () => {
-      this.scene.start("GameScene", { levelIndex: safeLevel - 1 });
+      this.scene.start("GameScene", { levelIndex: safeLevel - 1, language: this.language });
     });
   }
 }
