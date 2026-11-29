@@ -602,7 +602,7 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
     "game.epilogue.title", "game.epilogue.hall", "game.epilogue.story",
     "game.epilogue.stats", "game.epilogue.attempts", "game.minutes", "game.seconds",
     "game.epilogue.newCycle", "game.epilogue.return", "game.completion.finalTitle",
-    "game.completion.levelTitle", "game.completion.story", "game.completion.time",
+    "game.completion.levelTitle", "game.completion.story", "game.completion.finalStory", "game.completion.time",
     "game.completion.return", "game.completion.next", "game.completion.retry"
   ];
   for (const language of ["ru", "en"]) {
