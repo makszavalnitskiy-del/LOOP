@@ -66,6 +66,7 @@ export class SoundFX {
     if (context.state !== "running") return false;
     this.applyMasterGain(0.12);
     this.startAmbient();
+    if (this.ambientSequenceTimer === null) this.scheduleAmbientScoreStep();
     return true;
   }
 
