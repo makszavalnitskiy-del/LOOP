@@ -142,6 +142,43 @@ test("all twenty levels have valid platform, gap, spawn, lamp and portal geometr
   }
 });
 
+test("all twenty levels have one continuous ground route from spawn to portal", () => {
+  for (const level of LEVELS) {
+    const platforms = [...level.platforms].sort((a, b) => a.x - b.x);
+    const gaps = [...level.gaps].sort((a, b) => a.x - b.x);
+    assert.equal(platforms.length, gaps.length + 1, `level ${level.id}: each gap must join two ground platforms`);
+    assert.ok(level.playerStart.x >= platforms[0].x &&
+      level.playerStart.x <= platforms[0].x + platforms[0].width,
+    `level ${level.id}: player spawn must be on the first platform`);
+    let cursor = platforms[0].x + platforms[0].width;
+    for (let index = 0; index < gaps.length; index++) {
+      assert.equal(gaps[index].x, cursor, `level ${level.id}: gap ${gaps[index].id} must start at the platform edge`);
+      cursor = gaps[index].x + gaps[index].width;
+      assert.equal(platforms[index + 1].x, cursor,
+        `level ${level.id}: next platform must begin exactly at the bridge landing`);
+      cursor = platforms[index + 1].x + platforms[index + 1].width;
+    }
+    const finalPlatform = platforms[platforms.length - 1];
+    assert.ok(level.portal.x >= finalPlatform.x &&
+      level.portal.x + level.portal.width <= finalPlatform.x + finalPlatform.width,
+    `level ${level.id}: portal must be reachable on the final platform`);
+  }
+});
+
+test("non-sensor barriers have a safe patrol position for the player's collision body", () => {
+  const playerHeight = 38;
+  const clearance = 6;
+  for (const level of LEVELS) {
+    for (const barrier of level.obstacles.filter(item => item.type === "barrier" && !item.sensorId)) {
+      assert.ok(barrier.patrol, `level ${level.id}: unsensored barrier ${barrier.id} must be movable`);
+      const passPosition = barrier.patrol.axis === "y" ? barrier.patrol.min : barrier.y;
+      const bottom = barrier.patrol.axis === "y" ? passPosition + barrier.height : barrier.y + barrier.height;
+      assert.ok(bottom <= level.world.groundY - playerHeight - clearance,
+        `level ${level.id}: barrier ${barrier.id} must have a passable opening in its patrol`);
+    }
+  }
+});
+
 test("every gap on every level has an explicitly linked crystal", () => {
   for (const level of LEVELS) {
     assert.equal(crystalsFor(level).length, level.gaps.length, `level ${level.id} crystal count`);
