@@ -543,7 +543,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   checkPushiEncounter() {
-    if (this.level.id !== 10 || this.pushiDiscovered || this.player.x < 650) return;
+    if (this.level.id !== 10 || this.pushiDiscovered || this.player.x < 650) return false;
     this.pushiDiscovered = true;
     this.transitioning = true;
     this.player.setVelocity(0, 0);
@@ -561,6 +561,7 @@ export class GameScene extends Phaser.Scene {
       this.transitioning = false;
       this.showCompanionMessage("АРЗОН ОСВОБОДИЛ ПУШИ. НАЖМИ E ИЛИ ПУШИ, ЧТОБЫ ЗАКРЕПИТЬ ДВИЖУЩУЮСЯ ТЕНЬ.");
     });
+    return true;
   }
 
   showCompanionMessage(message) {
@@ -1370,7 +1371,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.player || this.dead || this.completed || this.transitioning || this.paused) return;
     const safeDelta = Math.min(delta || 16.67, 40);
     this.levelElapsed += safeDelta;
-    this.checkPushiEncounter();
+    if (this.checkPushiEncounter()) return;
     this.updatePatrols(safeDelta);
     this.updateAllBridges();
     this.updateSensors(safeDelta);
@@ -1463,7 +1464,7 @@ export class GameScene extends Phaser.Scene {
     const sx = grounded ? 1 + this.landSquash * (moving ? 0.12 : 0.18) : 0.82;
     const sy = grounded ? 1 - this.landSquash * (moving ? 0.1 : 0.14) : 1.2;
     this.arzon.setScale(this.arzonBaseScaleX * sx, this.arzonBaseScaleY * sy);
-    this.arzon.y = -10 + bob * 0.25;
+    this.arzon.y = bob * 0.25;
     this.arzon.angle = grounded
       ? (moving ? speedRatio * 3 : Math.sin(time / 310) * 0.5)
       : Phaser.Math.Clamp(speedRatio * 4, -6, 6);
@@ -1497,6 +1498,7 @@ export class GameScene extends Phaser.Scene {
       this.pushi.setScale(this.pushiBaseScaleX * (1 + pulse), this.pushiBaseScaleY * (1 - pulse));
       this.pushi.angle = companionMoving ? Math.sin(time / 95) * 3.2 : 0;
       this.drawPushiPaws(time, companionMoving);
+      this.pushiFeet.setPosition(this.pushi.x, this.pushi.y);
       this.pushiAura.setPosition(this.pushi.x, this.pushi.y - 5);
       const pushiSupported = this.hasGroundSupport(this.pushi.x);
       this.pushiShadow.setPosition(this.pushi.x, this.worldGroundY + 4);
@@ -1512,22 +1514,22 @@ export class GameScene extends Phaser.Scene {
         this.pushiCommandTarget = null;
       }
     }
-    const heartSensor = this.sensorObjects?.find(item => item.data.id === "heart-sensor");
-    if (this.level.id === 20 && heartSensor?.activated && !heartSensor.challengeComplete) {
+    if (this.pushi && this.pushiDiscovered) {
+      const heartSensor = this.sensorObjects?.find(item => item.data.id === "heart-sensor");
+      if (this.level.id === 20 && heartSensor?.activated && !heartSensor.challengeComplete) {
       this.pushiAura.setScale(1.8 + Math.sin(time / 95) * 0.12);
       this.pushiAura.setFillStyle(0xffd28a, 0.24);
       this.pushiResonanceBeam?.lineStyle(3, 0xffd28a, 0.48 + Math.sin(time / 110) * 0.16);
-      this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, this.player.x, this.player.y - 8);
+        this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, this.player.x, this.player.y - 8);
+      }
+      const nearEdge = this.gaps.some(gap =>
+        this.player.x > gap.x - 82 && this.player.x < gap.x + gap.width + 82
+      );
+      this.pushiDanger = nearEdge && !this.bridges.every(bridge => bridge.active);
+      this.pushiAura.setFillStyle(this.pushiDanger ? 0xff668f : (bridgeNear ? 0x72eaff : 0x9b63ff), this.pushiDanger ? 0.2 : 0.1);
+      this.pushiAura.setAlpha(this.pushiDanger ? 0.24 : 0.1);
+      this.pushi.setTint(this.pushiDanger ? 0xffc4df : 0xffffff);
     }
-    this.pushiShadow.setScale(grounded ? 1 : 0.72, 1);
-    const nearEdge = this.gaps.some(gap =>
-      this.player.x > gap.x - 82 && this.player.x < gap.x + gap.width + 82
-    );
-    this.pushiDanger = nearEdge && !this.bridges.every(bridge => bridge.active);
-    this.pushiAura.setFillStyle(this.pushiDanger ? 0xff668f : (bridgeNear ? 0x72eaff : 0x9b63ff), this.pushiDanger ? 0.2 : 0.1);
-    this.pushiAura.setAlpha(this.pushiDanger ? 0.24 : 0.1);
-    this.pushi.setTint(this.pushiDanger ? 0xffc4df : 0xffffff);
-    this.pushi.angle = Math.sin(time / (this.pushiDanger ? 150 : 330)) * (this.pushiDanger ? 4.5 : 2.2);
   }
 
   updateLightAtmosphere(time) {
