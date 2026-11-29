@@ -113,6 +113,12 @@ export class GameScene extends Phaser.Scene {
     this.input.on("pointermove", this.handleLampPointerMove, this);
     this.input.on("drag", this.handleLampDrag, this);
     this.input.on("dragend", this.handleLampDragEnd, this);
+    this.windowBlurHandler = () => this.releaseAllInput();
+    this.visibilityChangeHandler = () => {
+      if (document.visibilityState === "hidden") this.releaseAllInput();
+    };
+    window.addEventListener("blur", this.windowBlurHandler);
+    document.addEventListener("visibilitychange", this.visibilityChangeHandler);
     this.cleanupHandlers.push(
       ["pointerup", this.handlePointerUp],
       ["pointerupoutside", this.handlePointerUp],
@@ -718,13 +724,18 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  handleAllPointersUp() {
+  releaseAllInput() {
     this.pointerOwners.clear();
     this.mobileInput.left = false;
     this.mobileInput.right = false;
     this.mobileInput.jump = false;
     this.lampDragPointerId = null;
     this.soundFX?.stopLampFeedback?.();
+    for (const control of this.touchControls ?? []) control.graphic.setAlpha(0.82);
+  }
+
+  handleAllPointersUp() {
+    this.releaseAllInput();
   }
 
   moveLampTo(x, y) {
@@ -941,6 +952,7 @@ export class GameScene extends Phaser.Scene {
   togglePause() {
     if (this.dead || this.completed || this.transitioning) return;
     if (this.paused) { this.closePause(); return; }
+    this.releaseAllInput();
     this.paused = true;
     this.physics.world.pause();
     this.tweens.pauseAll();
@@ -1595,6 +1607,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   handleShutdown() {
+    if (this.windowBlurHandler) window.removeEventListener("blur", this.windowBlurHandler);
+    if (this.visibilityChangeHandler) document.removeEventListener("visibilitychange", this.visibilityChangeHandler);
+    this.windowBlurHandler = null;
+    this.visibilityChangeHandler = null;
     this.soundFX?.stopLampFeedback?.();
     this.soundFX?.stopAmbient?.();
     this.sdk?.gameplayStop?.();
