@@ -1,4 +1,5 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
+import { t } from "../i18n/translations.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
@@ -602,7 +603,7 @@ export class GameScene extends Phaser.Scene {
         anchorControl.text.setAlpha(1);
         anchorControl.zone.setInteractive();
       }
-      this.showCompanionMessage("АРЗОН ОСВОБОДИЛ ПУШИ. НАЖМИ E ИЛИ ПУШИ, ЧТОБЫ ЗАКРЕПИТЬ ДВИЖУЩУЮСЯ ТЕНЬ.");
+      this.showCompanionMessage(t("companion.rescued", this.sdk?.getLanguage?.() ?? "ru"));
     });
     return true;
   }
@@ -618,19 +619,19 @@ export class GameScene extends Phaser.Scene {
     if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
     const now = this.time.now;
     if (now < this.pushiAnchorCooldownUntil) {
-      this.showCompanionMessage("ПУШИ НУЖНО НЕМНОГО ВРЕМЕНИ, ЧТОБЫ ВОССТАНОВИТЬ РЕЗОНАНС.");
+      this.showCompanionMessage(t("companion.cooldown", this.sdk?.getLanguage?.() ?? "ru"));
       return false;
     }
     const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
-      this.showCompanionMessage("СНАЧАЛА СОЗДАЙ ТЕНЬ МОСТА. ПУШИ МОЖЕТ УДЕРЖАТЬ ТОЛЬКО ДВИЖУЩИЙСЯ КРИСТАЛЛ.");
+      this.showCompanionMessage(t("companion.needBridge", this.sdk?.getLanguage?.() ?? "ru"));
       return false;
     }
     this.pushiAnchorBridge = chosen;
     this.pushiAnchorCooldownUntil = now + PUSHI_ANCHOR_COOLDOWN_MS;
     this.pushiCommandTarget = new Phaser.Math.Vector2(chosen.gap.x + chosen.gap.width / 2, this.worldGroundY - 25);
     this.soundFX?.playBridgeLock?.();
-    this.showCompanionMessage("ПУШИ ЗАКРЕПИЛА ТЕНЬ. У ТЕБЯ ЕСТЬ НЕСКОЛЬКО СЕКУНД, ЧТОБЫ ПЕРЕЙТИ МОСТ.");
+    this.showCompanionMessage(t("companion.anchored", this.sdk?.getLanguage?.() ?? "ru"));
     return true;
   }
 
