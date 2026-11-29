@@ -44,13 +44,13 @@ try {
     throw new Error("site.webmanifest must declare at least one app icon.");
   }
   for (const icon of manifest.icons) {
-    const relative = String(icon.src || "").replace(/^\\.\\//, "");
+    const relative = String(icon.src || "").replace(/^\.\//, "");
     if (!relative || !fs.existsSync(path.join(root, relative))) {
       throw new Error("Missing app icon referenced by site.webmanifest: " + icon.src);
     }
   }
   const svg = fs.readFileSync(iconPath, "utf8");
-  if (!/<svg\\b/.test(svg) || !/viewBox="0 0 512 512"/.test(svg)) {
+  if (!/<svg\b/.test(svg) || !/viewBox="0 0 512 512"/.test(svg)) {
     throw new Error("assets/app-icon.svg must be a valid 512x512 SVG icon.");
   }
 } catch (error) {
