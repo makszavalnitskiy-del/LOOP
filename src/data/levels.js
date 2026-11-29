@@ -305,7 +305,7 @@ function attachLevelMetadataAndHints(level) {
       step: 2
     });
     if (!sensorHint) throw new Error(`Level ${level.id}: no lamp position can charge sensor ${sensor.id}`);
-    steps.push({ x: sensorHint.x, y: sensorHint.y, action: "charge-sensor", sensorId: sensor.id });
+    steps.push({ x: sensorHint.x, y: sensorHint.y, action: "charge-sensor", sensorId: sensor.id, crystalId: sensorHint.obstacleId });
   }
   for (const gap of level.gaps) {
     const crystal = crystals.find(item => item.gapId === gap.id);
