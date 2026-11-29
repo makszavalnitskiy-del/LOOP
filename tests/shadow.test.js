@@ -504,10 +504,15 @@ test("Pushi joins only at level ten and has a gameplay role after the meeting", 
     assert.equal(level.companionAvailable, level.id >= 10, `level ${level.id}: companion unlock timing`);
     assert.equal(level.companionRole, level.id >= 10 ? "anchor-moving-shadows" : null);
   }
+  const firstAct = LEVELS.filter(level => level.id < 10);
+  assert.ok(firstAct.every(level => !/пуши/i.test(level.lore)),
+    "the cat must not appear in the story before Arzon meets her");
   const meeting = getLevelById(10);
   assert.equal(meeting.title, "Встреча");
-  assert.ok(meeting.obstacles.some(item => item.type === "crystal" && item.patrol),
-    "the meeting level must teach Pushi's moving-shadow anchor ability");
+  for (const level of LEVELS.filter(item => item.id >= 10)) {
+    assert.ok(level.obstacles.some(item => item.type === "crystal" && item.patrol),
+      `level ${level.id}: Pushi's anchor ability must have a moving crystal to help with`);
+  }
 });
 
 test("Pushi can temporarily preserve a moving shadow, then releases it cleanly", () => {
