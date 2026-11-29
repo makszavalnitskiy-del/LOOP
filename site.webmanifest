@@ -1,0 +1,12 @@
+{
+  "name": "LOOP: Последний цикл",
+  "short_name": "LOOP",
+  "description": "Неоновая головоломка о свете, тенях и последнем цикле.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#070714",
+  "theme_color": "#070714",
+  "icons": [
+    { "src": "./assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
