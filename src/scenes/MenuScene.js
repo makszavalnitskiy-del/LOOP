@@ -196,7 +196,7 @@ export class MenuScene extends Phaser.Scene {
     this.ui.add([title, subtitle]);
 
     const characterY = h * 0.275;
-    const hasPushi = Number(this.progress.unlockedLevel ?? 1) >= 10;
+    const hasPushi = Number(this.progress.unlockedLevel ?? 1) > 10;
     const arzonX = hasPushi ? centerX - 105 * scale : centerX;
     const arzonShadow = this.add.ellipse(arzonX, characterY + 28 * scale, 29 * scale, 6 * scale, 0x02040e, 0.52);
     const arzon = this.add.image(arzonX, characterY, "arzon").setDisplaySize(39.3 * scale, 59.3 * scale);
