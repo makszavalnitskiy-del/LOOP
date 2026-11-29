@@ -199,16 +199,30 @@ test("every sensor on levels 4 and 6 intersects at least one projected crystal s
   }
 });
 
-test("level 3 second barrier patrols vertically and never clips into the floor", () => {
+test("level 3 moving barriers never seal the player's ground-level route", () => {
   const level = getLevelById(3);
-  const barrier = level.obstacles.find(item => item.id === "barrier-2");
-  assert.ok(barrier, "level 3 must contain its second barrier");
-  assert.equal(barrier.patrol.axis, "y", "the second barrier must move up and down");
-  assert.equal(barrier.patrol.min, 150);
-  assert.equal(barrier.patrol.max, 285);
-  assert.equal(barrier.patrol.start, 275);
-  assert.ok(barrier.patrol.max + barrier.height <= level.world.groundY,
-    "the barrier must stay above the floor throughout its vertical patrol");
+  const playerHeight = 38;
+  const clearance = 6;
+  for (const id of ["barrier-1", "barrier-2"]) {
+    const barrier = level.obstacles.find(item => item.id === id);
+    assert.ok(barrier, `level 3 must contain ${id}`);
+    assert.equal(barrier.patrol.axis, "y", "the barriers must move vertically");
+    assert.equal(barrier.patrol.min, 150);
+    assert.equal(barrier.patrol.max, 230);
+    assert.equal(barrier.patrol.start, 190);
+    assert.ok(barrier.patrol.max + barrier.height <= level.world.groundY - playerHeight - clearance,
+      `${id} must leave enough clearance for the player's collision body at every point in its patrol`);
+  }
+});
+
+test("level 3 moving crystals are wide and slow enough to make timing forgiving", () => {
+  const level = getLevelById(3);
+  const crystals = level.obstacles.filter(item => item.type === "crystal");
+  assert.equal(crystals.length, 2);
+  for (const crystal of crystals) {
+    assert.ok(crystal.width >= 120, `${crystal.id} needs a forgiving shadow silhouette`);
+    assert.ok(crystal.patrol.speed <= 40, `${crystal.id} patrol must leave time to position the lamp`);
+  }
 });
 
 test("every moving crystal remains solvable at both patrol extremes", () => {
