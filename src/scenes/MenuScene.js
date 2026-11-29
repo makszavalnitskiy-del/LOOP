@@ -172,7 +172,10 @@ export class MenuScene extends Phaser.Scene {
   }
 
   renderMenu() {
-    this.ui?.destroy(true);
+    if (this.ui) {
+      for (const child of this.ui.list) this.tweens.killTweensOf(child);
+      this.ui.destroy(true);
+    }
     this.ui = this.add.container(0, 0).setDepth(10);
     const w = this.scale.width;
     const h = this.scale.height;
