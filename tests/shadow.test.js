@@ -545,7 +545,7 @@ test("the level-ten rescue is shown once and survives replay and reload", () => 
 
 test("Pushi selects the nearest active moving-crystal bridge within command range", () => {
   const first = { obstacleId: "static", gap: { x: 100, width: 100 }, active: true, fixed: false, shadow: { active: true } };
-  const second = { obstacleId: "moving-far", gap: { x: 500, width: 100 }, active: true, fixed: false, shadow: { active: true } };
+  const second = { obstacleId: "moving-far", gap: { x: 700, width: 100 }, active: true, fixed: false, shadow: { active: true } };
   const third = { obstacleId: "moving-near", gap: { x: 300, width: 100 }, active: true, fixed: false, shadow: { active: true } };
   const obstacles = [
     { data: { id: "static", patrol: null } },
