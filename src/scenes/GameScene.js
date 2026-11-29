@@ -54,6 +54,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data = {}) {
+    this.requestedLanguage = data.language ?? null;
     const requested = Number(data.levelIndex);
     let index = Number.isInteger(requested) ? requested : -1;
     if (index < 0 || index >= LEVELS.length) index = this.readSavedLevelIndex();
@@ -84,7 +85,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.soundFX = this.registry.get("soundFX") ?? null;
     this.sdk = this.registry.get("YandexSDK") ?? null;
-    this.language = this.sdk?.getLanguage?.() ?? "ru";
+    this.language = this.requestedLanguage ?? this.sdk?.getLanguage?.() ?? "ru";
     this.localizedLevel = getLevelTranslation(this.level.id, this.language);
     this.progressData = this.sdk?.progress ?? {};
     this.newCyclePlus = this.newCyclePlus || Boolean(this.progressData.newCyclePlus);
@@ -1804,7 +1805,7 @@ export class GameScene extends Phaser.Scene {
       cycleRuns: (Number(progress.cycleRuns) || 0) + 1,
       currentRunTime: 0
     });
-    this.scene.start("GameScene", { levelIndex: 0, newCyclePlus: true, runTimeMs: 0 });
+    this.scene.start("GameScene", { levelIndex: 0, newCyclePlus: true, runTimeMs: 0, language: this.language });
   }
 
   recordAttempt() {
@@ -1945,7 +1946,8 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(260, 7, 7, 20);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.restart({
-      levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs
+      levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
+      language: this.language
     }));
   }
 
@@ -1954,7 +1956,8 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(380, 7, 7, 20);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("GameScene", {
-      levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs
+      levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
+      language: this.language
     }));
   }
 
