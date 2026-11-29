@@ -4,6 +4,7 @@
   "description": "Неоновая головоломка о свете, тенях и последнем цикле.",
   "start_url": "./",
   "display": "fullscreen",
+  "orientation": "landscape",
   "background_color": "#070714",
   "theme_color": "#070714",
   "icons": [

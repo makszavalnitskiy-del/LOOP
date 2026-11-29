@@ -87,10 +87,13 @@ export class SoundFX {
     if (!this.ambient) return;
     const now = this.context.currentTime;
     const settings = [
-      { notes: [55, 82.41, 110], filter: 390, pulse: 0.035, rate: 0.07 },
-      { notes: [49, 73.42, 98, 146.83], filter: 290, pulse: 0.05, rate: 0.11 },
-      { notes: [41.2, 61.74, 82.41, 123.47], filter: 230, pulse: 0.075, rate: 1.8 }
+      { notes: [110, 164.81, 220, 329.63], filter: 720, pulse: 0.012, rate: 0.035 },
+      { notes: [98, 146.83, 196, 293.66], filter: 620, pulse: 0.016, rate: 0.045 },
+      { notes: [82.41, 123.47, 164.81, 246.94], filter: 540, pulse: 0.02, rate: 0.055 }
     ][this.levelIndex];
+    // The four sine oscillators feed this gain node directly. Keeping it at
+    // 0.0001 (the old value) made the entire ambient score effectively silent.
+    this.ambient.input.gain.setTargetAtTime(0.11, now, 2.8);
     this.ambient.oscillators.forEach((oscillator, index) => {
       oscillator.frequency.setTargetAtTime(settings.notes[index] ?? settings.notes[0] * 2, now, 1.8);
     });
@@ -114,7 +117,7 @@ export class SoundFX {
     filter.type = "lowpass";
     filter.frequency.value = 390;
     filter.Q.value = 0.7;
-    input.gain.value = 0.0001;
+    input.gain.value = 0.11;
     output.gain.value = 0.0001;
     oscillators.forEach((osc, index) => {
       osc.type = index === 3 ? "triangle" : "sine";
@@ -123,8 +126,8 @@ export class SoundFX {
       osc.start();
     });
     lfo.type = "sine";
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 22;
+    lfo.frequency.value = 0.035;
+    lfoGain.gain.value = 34;
     lfo.connect(lfoGain);
     lfoGain.connect(filter.frequency);
     pulseOsc.type = "sine";
@@ -138,7 +141,7 @@ export class SoundFX {
     lfo.start();
     pulseOsc.start();
     const now = context.currentTime;
-    output.gain.setTargetAtTime(0.42, now, 2.4);
+    output.gain.setTargetAtTime(0.34, now, 3.2);
     this.ambient = { input, filter, output, lfo, lfoGain, oscillators, pulseOsc, pulseGain };
     this.setLevelAtmosphere(this.levelIndex);
   }

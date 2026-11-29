@@ -142,6 +142,43 @@ test("all twenty levels have valid platform, gap, spawn, lamp and portal geometr
   }
 });
 
+test("all twenty levels have one continuous ground route from spawn to portal", () => {
+  for (const level of LEVELS) {
+    const platforms = [...level.platforms].sort((a, b) => a.x - b.x);
+    const gaps = [...level.gaps].sort((a, b) => a.x - b.x);
+    assert.equal(platforms.length, gaps.length + 1, `level ${level.id}: each gap must join two ground platforms`);
+    assert.ok(level.playerStart.x >= platforms[0].x &&
+      level.playerStart.x <= platforms[0].x + platforms[0].width,
+    `level ${level.id}: player spawn must be on the first platform`);
+    let cursor = platforms[0].x + platforms[0].width;
+    for (let index = 0; index < gaps.length; index++) {
+      assert.equal(gaps[index].x, cursor, `level ${level.id}: gap ${gaps[index].id} must start at the platform edge`);
+      cursor = gaps[index].x + gaps[index].width;
+      assert.equal(platforms[index + 1].x, cursor,
+        `level ${level.id}: next platform must begin exactly at the bridge landing`);
+      cursor = platforms[index + 1].x + platforms[index + 1].width;
+    }
+    const finalPlatform = platforms[platforms.length - 1];
+    assert.ok(level.portal.x >= finalPlatform.x &&
+      level.portal.x + level.portal.width <= finalPlatform.x + finalPlatform.width,
+    `level ${level.id}: portal must be reachable on the final platform`);
+  }
+});
+
+test("non-sensor barriers have a safe patrol position for the player's collision body", () => {
+  const playerHeight = 38;
+  const clearance = 6;
+  for (const level of LEVELS) {
+    for (const barrier of level.obstacles.filter(item => item.type === "barrier" && !item.sensorId)) {
+      assert.ok(barrier.patrol, `level ${level.id}: unsensored barrier ${barrier.id} must be movable`);
+      const passPosition = barrier.patrol.axis === "y" ? barrier.patrol.min : barrier.y;
+      const bottom = barrier.patrol.axis === "y" ? passPosition + barrier.height : barrier.y + barrier.height;
+      assert.ok(bottom <= level.world.groundY - playerHeight - clearance,
+        `level ${level.id}: barrier ${barrier.id} must have a passable opening in its patrol`);
+    }
+  }
+});
+
 test("every gap on every level has an explicitly linked crystal", () => {
   for (const level of LEVELS) {
     assert.equal(crystalsFor(level).length, level.gaps.length, `level ${level.id} crystal count`);
@@ -199,16 +236,48 @@ test("every sensor on levels 4 and 6 intersects at least one projected crystal s
   }
 });
 
-test("level 3 second barrier patrols vertically and never clips into the floor", () => {
+test("level 3 moving barriers never seal the player's ground-level route", () => {
   const level = getLevelById(3);
-  const barrier = level.obstacles.find(item => item.id === "barrier-2");
-  assert.ok(barrier, "level 3 must contain its second barrier");
-  assert.equal(barrier.patrol.axis, "y", "the second barrier must move up and down");
-  assert.equal(barrier.patrol.min, 150);
-  assert.equal(barrier.patrol.max, 285);
-  assert.equal(barrier.patrol.start, 275);
-  assert.ok(barrier.patrol.max + barrier.height <= level.world.groundY,
-    "the barrier must stay above the floor throughout its vertical patrol");
+  const playerHeight = 38;
+  const clearance = 6;
+  for (const id of ["barrier-1", "barrier-2"]) {
+    const barrier = level.obstacles.find(item => item.id === id);
+    assert.ok(barrier, `level 3 must contain ${id}`);
+    assert.equal(barrier.patrol.axis, "y", "the barriers must move vertically");
+    assert.equal(barrier.patrol.min, 150);
+    assert.equal(barrier.patrol.max, 230);
+    assert.equal(barrier.patrol.start, 190);
+    assert.ok(barrier.patrol.max + barrier.height <= level.world.groundY - playerHeight - clearance,
+      `${id} must leave enough clearance for the player's collision body at every point in its patrol`);
+  }
+});
+
+test("every sensor hint identifies the exact crystal that must cast its shadow", () => {
+  for (const level of LEVELS) {
+    for (const sensor of level.sensors ?? []) {
+      const hint = level.hintSteps?.find(item => item.action === "charge-sensor" && item.sensorId === sensor.id);
+      assert.ok(hint, `level ${level.id}: missing hint for ${sensor.id}`);
+      const crystal = crystalsFor(level).find(item => item.id === hint.crystalId);
+      assert.ok(crystal, `level ${level.id}: sensor hint must reference an existing crystal`);
+      if (sensor.crystalId) assert.equal(hint.crystalId, sensor.crystalId);
+      const projection = ShadowProjection.calculate({
+        lightX: hint.x, lightY: hint.y, obstacle: crystal,
+        groundY: level.world.groundY, gapStart: 0, gapEnd: level.world.width
+      });
+      assert.equal(ShadowProjection.intersectsRect(projection.polygon, sensor), true,
+        `level ${level.id}: guided hint does not illuminate ${sensor.id}`);
+    }
+  }
+});
+
+test("level 3 moving crystals are wide and slow enough to make timing forgiving", () => {
+  const level = getLevelById(3);
+  const crystals = level.obstacles.filter(item => item.type === "crystal");
+  assert.equal(crystals.length, 2);
+  for (const crystal of crystals) {
+    assert.ok(crystal.width >= 120, `${crystal.id} needs a forgiving shadow silhouette`);
+    assert.ok(crystal.patrol.speed <= 40, `${crystal.id} patrol must leave time to position the lamp`);
+  }
 });
 
 test("every moving crystal remains solvable at both patrol extremes", () => {

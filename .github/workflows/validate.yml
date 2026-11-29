@@ -14,7 +14,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Install pinned dependencies
+        run: npm install --no-audit --no-fund
+      - name: Prepare local Phaser and font assets
+        run: |
+          mkdir -p vendor
+          cp node_modules/phaser/dist/phaser.min.js vendor/phaser.min.js
+          mkdir -p assets/fonts/fontsource
+          cp node_modules/@fontsource-variable/nunito/wght.css assets/fonts/fontsource/wght.css
+          cp -r node_modules/@fontsource-variable/nunito/files assets/fonts/fontsource/files
+      - name: Check JavaScript syntax and offline assets
         run: npm run check
-      - name: Test shadow geometry
+      - name: Test shadow geometry and level data
         run: npm test
+      - name: Build Yandex Games package
+        run: npm run build:yandex

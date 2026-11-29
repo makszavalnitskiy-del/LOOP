@@ -25,11 +25,13 @@ export class MenuScene extends Phaser.Scene {
     this.sdk = this.registry.get("YandexSDK") ?? YandexSDK;
     this.soundFX = this.registry.get("SoundFX") ?? this.registry.get("soundFX") ?? null;
     this.soundFX?.setLevelAtmosphere?.(0);
+    this.soundFX?.startAmbient?.();
     this.language = normalizeLanguage(this.sdk?.getLanguage?.() ?? detectLanguage());
     this.progress = this.readProgress();
     this.createBackground(this.scale.width, this.scale.height);
     this.createStarField(this.scale.width, this.scale.height);
     this.renderMenu();
+    this.scale.on("resize", this.handleResize, this);
     this.restoreSavedLanguage();
 
     if (!this.readyRequested) {
@@ -40,9 +42,17 @@ export class MenuScene extends Phaser.Scene {
     this.input.once("pointerdown", () => this.unlockAudio());
     this.cameras.main.fadeIn(350, 7, 7, 20);
     this.events.once("shutdown", () => {
+      this.scale.off("resize", this.handleResize, this);
       this.stars = [];
       this.starsGraphics = null;
-      this.ui?.destroy(true);
+      this.backgroundGraphics = null;
+      this.backgroundLine = null;
+      this.backgroundGlow = null;
+      this.backgroundLowerGlow = null;
+      if (this.ui) {
+        for (const child of this.ui.list) this.tweens.killTweensOf(child);
+        this.ui.destroy(true);
+      }
       this.ui = null;
     });
   }
@@ -65,33 +75,51 @@ export class MenuScene extends Phaser.Scene {
   }
 
   createBackground(w, h) {
-    const bg = this.add.graphics().setDepth(-3);
-    bg.fillGradientStyle(0x09091b, 0x101333, 0x171044, 0x080817, 1);
-    bg.fillRect(0, 0, w, h);
-    const glow = this.add.circle(w / 2, h * 0.39, 210, 0x405cff, 0.075).setDepth(-2);
-    this.tweens.add({ targets: glow, alpha: 0.14, scale: 1.18, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    const lower = this.add.circle(w / 2, h * 0.78, 250, 0x8b48ff, 0.035).setDepth(-2);
-    this.tweens.add({ targets: lower, alpha: 0.075, scale: 1.12, duration: 3100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    const line = this.add.graphics().setDepth(-1);
-    line.lineStyle(1, 0x536aff, 0.13);
-    line.lineBetween(0, h * 0.72, w, h * 0.72);
+    this.backgroundGraphics ??= this.add.graphics().setDepth(-3);
+    this.backgroundGraphics.clear();
+    this.backgroundGraphics.fillGradientStyle(0x070817, 0x101333, 0x171044, 0x080817, 1);
+    this.backgroundGraphics.fillRect(0, 0, w, h);
+
+    if (!this.backgroundGlow) {
+      this.backgroundGlow = this.add.circle(w / 2, h * 0.39, 210, 0x405cff, 0.075).setDepth(-2);
+      this.tweens.add({ targets: this.backgroundGlow, alpha: 0.14, scale: 1.18, duration: 4200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.backgroundLowerGlow = this.add.circle(w / 2, h * 0.78, 250, 0x8b48ff, 0.035).setDepth(-2);
+      this.tweens.add({ targets: this.backgroundLowerGlow, alpha: 0.075, scale: 1.12, duration: 5200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+    this.backgroundGlow.setPosition(w / 2, h * 0.39);
+    this.backgroundLowerGlow.setPosition(w / 2, h * 0.78);
+
+    this.backgroundLine ??= this.add.graphics().setDepth(-1);
+    this.backgroundLine.clear();
+    this.backgroundLine.lineStyle(1, 0x536aff, 0.13);
+    this.backgroundLine.lineBetween(0, h * 0.72, w, h * 0.72);
   }
 
   createStarField(w, h) {
-    this.starsGraphics = this.add.graphics().setDepth(0);
+    this.starsGraphics ??= this.add.graphics().setDepth(0);
+    this.starsGraphics.clear();
     this.stars = [];
-    for (let i = 0; i < 78; i++) {
+    const count = Phaser.Math.Clamp(Math.round(w * h / 11500), 50, 180);
+    for (let i = 0; i < count; i++) {
       this.stars.push({
-        x: Phaser.Math.FloatBetween(12, w - 12),
-        y: Phaser.Math.FloatBetween(12, h - 12),
+        x: Phaser.Math.FloatBetween(12, Math.max(13, w - 12)),
+        y: Phaser.Math.FloatBetween(12, Math.max(13, h - 12)),
         radius: Phaser.Math.FloatBetween(0.6, 1.8),
         phase: Phaser.Math.FloatBetween(0, Math.PI * 2),
-        speed: Phaser.Math.FloatBetween(0.001, 0.0028),
+        speed: Phaser.Math.FloatBetween(0.0007, 0.0016),
         alpha: Phaser.Math.FloatBetween(0.18, 0.62),
         color: Phaser.Math.RND.pick([0x8baaff, 0x8deaff, 0xc1a1ff, 0xe1edff])
       });
     }
     this.drawStars(0);
+  }
+
+  handleResize(gameSize) {
+    const width = Math.max(320, gameSize?.width ?? this.scale.width);
+    const height = Math.max(240, gameSize?.height ?? this.scale.height);
+    this.createBackground(width, height);
+    this.createStarField(width, height);
+    this.renderMenu();
   }
 
   drawStars(time) {
@@ -145,103 +173,97 @@ export class MenuScene extends Phaser.Scene {
   }
 
   renderMenu() {
-    this.ui?.destroy(true);
+    if (this.ui) {
+      for (const child of this.ui.list) this.tweens.killTweensOf(child);
+      this.ui.destroy(true);
+    }
     this.ui = this.add.container(0, 0).setDepth(10);
     const w = this.scale.width;
+    const h = this.scale.height;
     const centerX = w / 2;
     const ru = this.language === "ru";
-    const title = this.add.text(centerX, 48, "LOOP", {
-      fontFamily: "Nunito, sans-serif", fontSize: "52px", fontStyle: "bold",
+    const scale = Phaser.Math.Clamp(h / 600, 0.62, 1.28);
+    const contentWidth = Math.min(Math.max(320, w - 48), 1600);
+    const topY = h * 0.055;
+    const title = this.add.text(centerX, h * 0.075, "LOOP", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.round(52 * scale) + "px", fontStyle: "bold",
       color: "#eaf9ff", stroke: "#617aff", strokeThickness: 2,
-      shadow: { offsetX: 0, offsetY: 0, color: "#5b83ff", blur: 18, fill: true }
+      shadow: { offsetX: 0, offsetY: 0, color: "#5b83ff", blur: 18 * scale, fill: true }
     }).setOrigin(0.5);
-    const subtitle = this.add.text(centerX, 88, ru ? "ПОСЛЕДНИЙ ЦИКЛ" : "THE LAST CYCLE", {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "bold", color: "#9aafff"
+    const subtitle = this.add.text(centerX, h * 0.145, ru ? "ПОСЛЕДНИЙ ЦИКЛ" : "THE LAST CYCLE", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(11 * scale)) + "px", fontStyle: "bold", color: "#9aafff"
     }).setOrigin(0.5);
     this.ui.add([title, subtitle]);
 
-    const arzonShadow = this.add.ellipse(centerX - 105, 190, 29, 6, 0x02040e, 0.52);
-    const pushiShadow = this.add.ellipse(centerX + 105, 187, 23, 5, 0x02040e, 0.48);
-    const arzon = this.add.image(centerX - 105, 158, "arzon").setDisplaySize(39.3, 59.3);
-    const pushi = this.add.image(centerX + 105, 163, "pushi").setDisplaySize(32.7, 36);
+    const characterY = h * 0.275;
+    const arzonShadow = this.add.ellipse(centerX - 105 * scale, characterY + 28 * scale, 29 * scale, 6 * scale, 0x02040e, 0.52);
+    const pushiShadow = this.add.ellipse(centerX + 105 * scale, characterY + 25 * scale, 23 * scale, 5 * scale, 0x02040e, 0.48);
+    const arzon = this.add.image(centerX - 105 * scale, characterY, "arzon").setDisplaySize(39.3 * scale, 59.3 * scale);
+    const pushi = this.add.image(centerX + 105 * scale, characterY + 5 * scale, "pushi").setDisplaySize(32.7 * scale, 36 * scale);
     this.ui.add([arzonShadow, pushiShadow, arzon, pushi]);
-    this.tweens.add({ targets: arzon, y: 151, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: pushi, y: 165, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: arzon, y: characterY - 7 * scale, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: pushi, y: characterY + 7 * scale, angle: { from: -2, to: 2 }, duration: 2800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
 
-    const languageLabel = this.language.toUpperCase();
-    this.addButton(this.ui, w - 68, 35, 92, 30, languageLabel, () => {
+    this.addButton(this.ui, w - 68 * scale, topY, 92 * scale, 30 * scale, this.language.toUpperCase(), () => {
       this.language = this.language === "ru" ? "en" : "ru";
       Promise.resolve(this.sdk?.saveSettings?.({ language: this.language })).catch(() => {});
       this.renderMenu();
-    }, 0x252b60, 0x4654a2, "11px");
-
-    this.addButton(this.ui, 68, 35, 104, 30, this.soundLabel(), () => {
+    }, 0x252b60, 0x4654a2, Math.max(9, Math.round(11 * scale)) + "px");
+    this.addButton(this.ui, 68 * scale, topY, 104 * scale, 30 * scale, this.soundLabel(), () => {
       this.unlockAudio();
       this.soundFX?.toggleMute?.();
       this.renderMenu();
-    }, 0x252b60, 0x4654a2, "9px");
+    }, 0x252b60, 0x4654a2, Math.max(8, Math.round(9 * scale)) + "px");
 
-    const chapterTitle = this.add.text(centerX, 222, t("ui.chapter", this.language).toUpperCase() + " · " + t("ui.levelSelect", this.language).toUpperCase(), {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "bold", color: "#9aa9e9"
+    const chapterTitle = this.add.text(centerX, h * 0.425, t("ui.chapter", this.language).toUpperCase() + " · " + t("ui.levelSelect", this.language).toUpperCase(), {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(9, Math.round(11 * scale)) + "px", fontStyle: "bold", color: "#aebcff"
     }).setOrigin(0.5);
     this.ui.add(chapterTitle);
 
-    const chapterGap = 10;
-    const chapterWidth = Math.min(205, (w - 70 - chapterGap * 3) / 4);
+    const chapterGap = Math.max(8, 12 * scale);
+    const chapterWidth = Math.min(320, (contentWidth - chapterGap * 3) / 4);
     const chapterStart = centerX - (chapterWidth * 4 + chapterGap * 3) / 2 + chapterWidth / 2;
     CHAPTERS.forEach((chapter, index) => {
       const selected = index === this.selectedChapter;
-      const name = this.chapterName(index);
-      this.addButton(
-        this.ui,
-        chapterStart + index * (chapterWidth + chapterGap),
-        258,
-        chapterWidth,
-        42,
-        name,
+      this.addButton(this.ui, chapterStart + index * (chapterWidth + chapterGap), h * 0.505,
+        chapterWidth, Math.max(30, 42 * scale), this.chapterName(index),
         () => { this.selectedChapter = index; this.renderMenu(); },
         selected ? 0x39479f : 0x1d234c,
         selected ? 0x5669d4 : 0x343e7c,
-        "10px"
-      );
+        Math.max(8, Math.round(10 * scale)) + "px");
     });
 
     const chapter = CHAPTERS[this.selectedChapter];
-    const levelGap = 12;
-    const levelWidth = Math.min(164, (w - 76 - levelGap * 4) / 5);
+    const levelGap = Math.max(8, 14 * scale);
+    const levelWidth = Math.min(260, (contentWidth - levelGap * 4) / 5);
+    const levelHeight = Phaser.Math.Clamp(h * 0.18, 70, 126);
     const levelStart = centerX - (levelWidth * 5 + levelGap * 4) / 2 + levelWidth / 2;
     const levelsInChapter = LEVELS.filter(level => level.id >= chapter.firstLevel && level.id <= chapter.lastLevel);
     levelsInChapter.forEach((level, index) => {
       const unlocked = level.id <= this.progress.unlockedLevel;
       const completed = this.progress.completedLevels.has(level.id) || Number(this.progress.stars[level.id] ?? 0) > 0;
-      const stars = this.getStars(level);
       const bestTime = Number(this.progress.bestTimes[level.id]);
       const label = unlocked ? String(level.id).padStart(2, "0") : "🔒 " + String(level.id).padStart(2, "0");
       const card = this.addLevelCard(
-        levelStart + index * (levelWidth + levelGap),
-        348,
-        levelWidth,
-        108,
-        label,
-        getLevelTranslation(level.id, this.language).title || level.title,
-        stars,
+        levelStart + index * (levelWidth + levelGap), h * 0.695, levelWidth, levelHeight,
+        label, getLevelTranslation(level.id, this.language).title || level.title,
+        this.getStars(level),
         Number.isFinite(bestTime) && bestTime > 0 ? bestTime : null,
-        completed,
-        unlocked
+        completed, unlocked
       );
-      if (unlocked) {
-        card.zone.on("pointerdown", () => {
-          if (!this.isTransitioning) this.startGame(level.id);
-        });
-      }
+      if (unlocked) card.zone.on("pointerdown", () => {
+        if (!this.isTransitioning) this.startGame(level.id);
+      });
     });
 
     const continueLevel = Math.max(1, Math.min(MAX_LEVELS, this.progress.unlockedLevel));
     const continueText = t("ui.continue", this.language).toUpperCase() + " · " + t("ui.chapter", this.language) + " " + Math.ceil(continueLevel / 5);
-    this.addButton(this.ui, centerX, 500, 300, 44, continueText, () => this.startGame(continueLevel), 0x353f9d, 0x5364d1, "13px");
+    this.addButton(this.ui, centerX, h * 0.88, Math.min(420, w * 0.38), Math.max(34, 44 * scale),
+      continueText, () => this.startGame(continueLevel), 0x353f9d, 0x5364d1,
+      Math.max(10, Math.round(13 * scale)) + "px");
 
-    const footer = this.add.text(centerX, 562, ru ? "ИГРА О СВЕТЕ, ТЕНЯХ И ПАМЯТИ" : "A GAME ABOUT LIGHT, SHADOWS AND MEMORY", {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "bold", color: "#747cae"
+    const footer = this.add.text(centerX, h * 0.975, ru ? "ИГРА О СВЕТЕ, ТЕНЯХ И ПАМЯТИ" : "A GAME ABOUT LIGHT, SHADOWS AND MEMORY", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(9 * scale)) + "px", fontStyle: "bold", color: "#8995c7"
     }).setOrigin(0.5);
     this.ui.add(footer);
   }
@@ -270,20 +292,21 @@ export class MenuScene extends Phaser.Scene {
     graphics.fillRoundedRect(x - width / 2, y - height / 2, width, height, 12);
     graphics.lineStyle(1.4, completed ? 0x8c83ff : 0x718aff, completed ? 0.78 : 0.4);
     graphics.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 12);
-    const id = this.add.text(x, y - 31, idLabel, {
-      fontFamily: "Nunito, sans-serif", fontSize: "17px", fontStyle: "bold",
+    const compactScale = Phaser.Math.Clamp(height / 108, 0.66, 1.15);
+    const id = this.add.text(x, y - height * 0.29, idLabel, {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(12, Math.round(17 * compactScale)) + "px", fontStyle: "bold",
       color: unlocked ? "#e9f8ff" : "#70789e"
     }).setOrigin(0.5);
-    const name = this.add.text(x, y - 8, levelName, {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "bold",
+    const name = this.add.text(x, y - height * 0.075, levelName, {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(9 * compactScale)) + "px", fontStyle: "bold",
       color: unlocked ? "#b9caff" : "#666e91", align: "center",
       wordWrap: { width: width - 12 }, maxLines: 2
     }).setOrigin(0.5);
-    const starText = this.add.text(x, y + 18, stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆", {
-      fontFamily: "Nunito, sans-serif", fontSize: "15px", color: stars ? "#ffd98a" : "#555d83"
+    const starText = this.add.text(x, y + height * 0.17, stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆", {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(11, Math.round(15 * compactScale)) + "px", color: stars ? "#ffd98a" : "#555d83"
     }).setOrigin(0.5);
-    const timeText = this.add.text(x, y + 39, bestTime ? bestTime.toFixed(1) + "s" : (unlocked ? "—" : "LOCKED"), {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "bold", color: "#7f91c7"
+    const timeText = this.add.text(x, y + height * 0.35, bestTime ? bestTime.toFixed(1) + "s" : (unlocked ? "—" : "LOCKED"), {
+      fontFamily: "Nunito, sans-serif", fontSize: Math.max(8, Math.round(9 * compactScale)) + "px", fontStyle: "bold", color: "#7f91c7"
     }).setOrigin(0.5);
     const zone = this.add.zone(x, y, width, height).setInteractive({ useHandCursor: unlocked });
     if (unlocked) {

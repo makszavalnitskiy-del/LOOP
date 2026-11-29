@@ -81,10 +81,12 @@ export const LEVELS = [
       { id: "second-gap", bridgeId: "bridge-2", x: 840, y: 496, width: 280, height: 104 }
     ],
     obstacles: [
-      { id: "crystal-1", type: "crystal", x: 280, y: 340, width: 100, height: 68, color: 0x70eaff, movable: true, patrol: { axis: "x", min: 230, max: 360, speed: 72, start: 280, direction: 1 }, bridgeId: "bridge-1" },
-      { id: "crystal-2", type: "crystal", x: 750, y: 325, width: 100, height: 74, color: 0xc18cff, movable: true, patrol: { axis: "y", min: 285, max: 375, speed: 54, start: 325, direction: -1 }, bridgeId: "bridge-2" },
-      { id: "barrier-1", type: "barrier", x: 500, y: 275, width: 26, height: 221, color: 0x9a6cff, movable: true, patrol: { axis: "y", min: 150, max: 379, speed: 82, start: 275, direction: 1 } },
-      { id: "barrier-2", type: "barrier", x: 1000, y: 275, width: 26, height: 206, color: 0x9a6cff, movable: true, patrol: { axis: "y", min: 150, max: 285, speed: 64, start: 275, direction: -1 } }
+      { id: "crystal-1", type: "crystal", x: 280, y: 340, width: 130, height: 72, color: 0x70eaff, movable: true, patrol: { axis: "x", min: 230, max: 360, speed: 34, start: 280, direction: 1 }, bridgeId: "bridge-1" },
+      { id: "crystal-2", type: "crystal", x: 750, y: 325, width: 125, height: 82, color: 0xc18cff, movable: true, patrol: { axis: "y", min: 285, max: 365, speed: 26, start: 325, direction: -1 }, bridgeId: "bridge-2" },
+      // These gates animate above the player's collision height. They remain
+      // visible as moving hazards, but cannot seal the only route to a bridge.
+      { id: "barrier-1", type: "barrier", x: 500, y: 190, width: 26, height: 221, color: 0x9a6cff, movable: true, patrol: { axis: "y", min: 150, max: 230, speed: 40, start: 190, direction: 1 } },
+      { id: "barrier-2", type: "barrier", x: 1000, y: 190, width: 26, height: 206, color: 0x9a6cff, movable: true, patrol: { axis: "y", min: 150, max: 230, speed: 34, start: 190, direction: -1 } }
     ],
     sensors: [],
     lampBounds: { minX: 80, maxX: 820, minY: 100, maxY: 300 },
@@ -303,7 +305,7 @@ function attachLevelMetadataAndHints(level) {
       step: 2
     });
     if (!sensorHint) throw new Error(`Level ${level.id}: no lamp position can charge sensor ${sensor.id}`);
-    steps.push({ x: sensorHint.x, y: sensorHint.y, action: "charge-sensor", sensorId: sensor.id });
+    steps.push({ x: sensorHint.x, y: sensorHint.y, action: "charge-sensor", sensorId: sensor.id, crystalId: sensorHint.obstacleId });
   }
   for (const gap of level.gaps) {
     const crystal = crystals.find(item => item.gapId === gap.id);
