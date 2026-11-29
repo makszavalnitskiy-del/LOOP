@@ -579,3 +579,14 @@ test("Pushi rescue and ability messages are localized in Russian and English", (
     assert.doesNotMatch(en, /[А-Яа-яЁё]/, `English companion.${key} contains Russian text`);
   }
 });
+
+test("the three finale phase labels are present in Russian and English", () => {
+  for (const phase of [1, 2, 3]) {
+    const key = `level.20.phase${phase}`;
+    for (const language of ["ru", "en"]) {
+      const label = t(key, language);
+      assert.ok(label.length > 10, `missing ${language} finale phase ${phase}`);
+      assert.notEqual(label, key);
+    }
+  }
+});

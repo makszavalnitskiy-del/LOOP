@@ -25,6 +25,9 @@ const ru = {
   "level.17.title":"Две стороны","level.17.subtitle":"Разветвлённые тени","level.17.description":"Выбери порядок активации двух независимых мостов.","level.17.lore":"Кристаллы разделяют путь. Арзон и Пуши расходятся, чтобы удержать два моста одновременно.","level.17.texts":["Выбери первый мост","Перестрой свет","Заверши второй переход"],
   "level.18.title":"Эхо сенсора","level.18.subtitle":"Двойной резонанс","level.18.description":"Активируй сенсоры и отключи несколько барьеров.","level.18.lore":"Старые механизмы узнают резонанс Пуши. Она закрепляет мост, пока Арзон настраивает лампу.","level.18.texts":["Заряди первый сенсор","Найди второй","Проход открыт"],
   "level.19.title":"Грань цикла","level.19.subtitle":"Последняя проверка","level.19.description":"Синхронизируй движущиеся кристаллы и временные мосты.","level.19.lore":"На краю Цикла два кристалла движутся в противофазе. Пуши удерживает один путь, пока Арзон создаёт другой.","level.19.texts":["Дождись совпадения фаз","Собери тень","Преодолей последний разрыв"],
+  "level.20.phase1":"АКТИВИРУЙ ПАМЯТЬ И НАЙДИ ПЕРВЫЙ МОСТ",
+  "level.20.phase2":"ПОЗОВИ ПУШИ И ДОБЕРИСЬ ДО СЕРДЦА",
+  "level.20.phase3":"СОЕДИНИ ДВА МОСТА И ЗАМКНИ ЦИКЛ",
   "level.20.title":"Последний цикл","level.20.subtitle":"Финал","level.20.description":"Пройди последнее испытание и замкни цикл.","level.20.lore":"Арзон понял: свет не уничтожает тьму. Он показывает дорогу сквозь неё.","level.20.texts":["Собери все знания","Доверься Пуши","Замкни последний цикл"]
 };
 
@@ -55,6 +58,9 @@ const en = {
   "level.17.title":"Two Sides","level.17.subtitle":"Branching Shadows","level.17.description":"Choose the order for activating two independent bridges.","level.17.lore":"The crystals split the route. Arzon and Pushi must part ways to hold two bridges at once.","level.17.texts":["Choose the first bridge","Reposition the light","Complete the second crossing"],
   "level.18.title":"Sensor Echo","level.18.subtitle":"Double Resonance","level.18.description":"Activate sensors and disable multiple barriers.","level.18.lore":"The old mechanisms recognize Pushi's resonance. She anchors the bridge while Arzon adjusts the lamp.","level.18.texts":["Charge the first sensor","Find the second","The passage is open"],
   "level.19.title":"Edge of the Cycle","level.19.subtitle":"The Final Test","level.19.description":"Synchronize moving crystals and temporary bridges.","level.19.lore":"At the Cycle's edge, two crystals move in opposite phases. Pushi holds one path while Arzon creates the other.","level.19.texts":["Wait for matching phases","Shape the shadow","Cross the final gap"],
+  "level.20.phase1":"AWAKEN THE MEMORY AND FIND THE FIRST BRIDGE",
+  "level.20.phase2":"CALL PUSHI AND REACH THE HEART",
+  "level.20.phase3":"CONNECT BOTH BRIDGES AND CLOSE THE CYCLE",
   "level.20.title":"The Last Cycle","level.20.subtitle":"Finale","level.20.description":"Complete the final trial and close the cycle.","level.20.lore":"Arzon understood: light does not destroy darkness. It shows a way through it.","level.20.texts":["Use everything you have learned","Trust Pushi","Close the final cycle"]
 };
 
