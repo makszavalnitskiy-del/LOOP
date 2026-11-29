@@ -18,6 +18,19 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+export function mergeNumericMapsMax(...maps) {
+  const merged = {};
+  for (const map of maps) {
+    if (!map || typeof map !== "object" || Array.isArray(map)) continue;
+    for (const [key, rawValue] of Object.entries(map)) {
+      const value = Number(rawValue);
+      if (!Number.isFinite(value) || value < 0) continue;
+      merged[key] = Math.max(Number(merged[key]) || 0, value);
+    }
+  }
+  return merged;
+}
+
 export function mergeProgress(localData = {}, cloudData = {}) {
   const local = localData && typeof localData === "object" ? localData : {};
   const cloud = cloudData && typeof cloudData === "object" ? cloudData : {};
@@ -43,6 +56,8 @@ export function mergeProgress(localData = {}, cloudData = {}) {
     completedLevels: [...completed].sort((a, b) => Number(a) - Number(b)),
     stars,
     bestTimes,
+    attemptsByLevel: mergeNumericMapsMax(local.attemptsByLevel, cloud.attemptsByLevel),
+    totalTimeByLevel: mergeNumericMapsMax(local.totalTimeByLevel, cloud.totalTimeByLevel),
     unlockedLevel: Math.max(1, Number(local.unlockedLevel ?? 1), Number(cloud.unlockedLevel ?? 1)),
     totalTime: Math.max(0, Number(local.totalTime ?? 0), Number(cloud.totalTime ?? 0))
   };
