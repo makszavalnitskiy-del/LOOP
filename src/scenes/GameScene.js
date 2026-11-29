@@ -1209,7 +1209,7 @@ export class GameScene extends Phaser.Scene {
 
   createFinalActHud() {
     if (this.level.id !== 20) return;
-    this.finalActText = this.add.text(this.scale.width / 2, 72, this.level.texts.phase1, {
+    this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.sdk?.getLanguage?.() ?? "ru"), {
       fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#b9d9ff", stroke: "#11132d", strokeThickness: 3
     }).setOrigin(0.5).setScrollFactor(0).setDepth(55);
@@ -1218,7 +1218,8 @@ export class GameScene extends Phaser.Scene {
   enterFinalPhase(phase) {
     if (this.level.id !== 20 || phase <= (this.finalPhase ?? 1)) return;
     this.finalPhase = phase;
-    const labels = [null, this.level.texts.phase1, this.level.texts.phase2, this.level.texts.phase3];
+    const language = this.sdk?.getLanguage?.() ?? "ru";
+    const labels = [null, t("level.20.phase1", language), t("level.20.phase2", language), t("level.20.phase3", language)];
     this.finalActText?.setText(labels[phase] ?? "");
     this.finalActText?.setColor(phase === 1 ? "#b9d9ff" : phase === 2 ? "#d9b9ff" : "#ffe1a3");
     if (phase === 2) {
