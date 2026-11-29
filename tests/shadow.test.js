@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS, LEVELS, getLevelById, getLevelCount, getNextLevelId } from "../src/data/levels.js";
 import { ShadowProjection } from "../src/mechanics/shadows/ShadowProjection.js";
+import { anchorShadowBridge, resolveBridgeShadow, PUSHI_ANCHOR_DURATION_MS } from "../src/mechanics/companion/ShadowAnchor.js";
 
 const sampleGap = { groundY: 496, gapStart: 400, gapEnd: 620 };
 const sampleObstacle = { x: 280, y: 360, width: 120, height: 60 };
@@ -495,4 +496,42 @@ test("multi-gap crystals explicitly map to gaps and only static crystals request
       if (crystal.patrol) assert.equal(crystal.lockOnComplete, false);
     }
   }
+});
+
+
+test("Pushi joins only at level ten and has a gameplay role after the meeting", () => {
+  for (const level of LEVELS) {
+    assert.equal(level.companionAvailable, level.id >= 10, `level ${level.id}: companion unlock timing`);
+    assert.equal(level.companionRole, level.id >= 10 ? "anchor-moving-shadows" : null);
+  }
+  const firstAct = LEVELS.filter(level => level.id < 10);
+  assert.ok(firstAct.every(level => !/пуши/i.test(level.lore)),
+    "the cat must not appear in the story before Arzon meets her");
+  const meeting = getLevelById(10);
+  assert.equal(meeting.title, "Встреча");
+  for (const level of LEVELS.filter(item => item.id >= 10)) {
+    assert.ok(level.obstacles.some(item => item.type === "crystal" && item.patrol),
+      `level ${level.id}: Pushi's anchor ability must have a moving crystal to help with`);
+  }
+});
+
+test("Pushi can temporarily preserve a moving shadow, then releases it cleanly", () => {
+  const live = { active: true, polygon: [{ x: 1, y: 2 }], coverage: 1 };
+  const bridge = { active: true, fixed: false, shadow: live };
+  assert.equal(anchorShadowBridge(bridge, 1000), true);
+  assert.equal(bridge.companionAnchorUntil, 1000 + PUSHI_ANCHOR_DURATION_MS);
+  assert.equal(resolveBridgeShadow(bridge, 2000, { active: false }), live);
+  const released = { active: false, polygon: [], coverage: 0 };
+  assert.equal(resolveBridgeShadow(bridge, bridge.companionAnchorUntil, released), released);
+  assert.equal(bridge.companionShadow, null);
+  assert.equal(bridge.companionAnchorUntil, 0);
+});
+
+test("Pushi cannot override a permanent bridge lock or anchor an inactive bridge", () => {
+  const fixedShadow = { active: true, fixed: true };
+  const fixed = { active: true, fixed: true, fixedShadow, shadow: fixedShadow };
+  const inactive = { active: false, fixed: false, shadow: { active: false } };
+  assert.equal(anchorShadowBridge(fixed, 100), false);
+  assert.equal(anchorShadowBridge(inactive, 100), false);
+  assert.equal(resolveBridgeShadow(fixed, 500, null), fixedShadow);
 });

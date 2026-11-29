@@ -15,7 +15,7 @@ export const LEVELS = [
   {
     id: 1, key: "awakening", title: "Пробуждение", subtitle: "Первый источник света",
     description: "Найди положение лампы, при котором тень соединит берега.",
-    lore: "Арзон проснулся в руинах Цикла. Пуши помнит дорогу, но не помнит, кто зажёг первый свет.",
+    lore: "Арзон проснулся среди руин. В глубине храма кто-то оставил ему светящийся след.",
     world: { width: 1600, height: 600, background: 0x09091b, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 400, height: 104 },
@@ -39,7 +39,7 @@ export const LEVELS = [
   {
     id: 2, key: "double-refraction", title: "Двойное преломление", subtitle: "Две тени — один путь",
     description: "Используй оба кристалла, чтобы построить два участка моста.",
-    lore: "Пуши узнаёт отражение в каждом кристалле. Арзон понимает: Цикл повторяет не события, а их тени.",
+    lore: "Два кристалла отражают один луч. За ними проступает силуэт, который исчезает, стоит приблизиться.",
     world: { width: 1900, height: 600, background: 0x0a0a20, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 340, height: 104 },
@@ -69,7 +69,7 @@ export const LEVELS = [
   {
     id: 3, key: "pendulum-of-cycle", title: "Маятник цикла", subtitle: "Поймай правильный момент",
     description: "Кристаллы движутся по траекториям. Найди точку, в которой их тени соединят берега.",
-    lore: "Маятник стирает следы прошлого. Пуши идёт рядом с Арзоном, пока последний свет не погас.",
+    lore: "Маятник стирает следы прошлого. Арзон замечает на стенах отпечатки маленьких лап.",
     world: { width: 2200, height: 600, background: 0x0b0a23, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 390, height: 104 },
@@ -102,7 +102,7 @@ export const LEVELS = [
   {
     id: 4, key: "resonance", title: "Резонанс", subtitle: "Разбуди кристалл-замок",
     description: "Удерживай тень на сенсоре, чтобы снять лазерный барьер, затем перенеси её на разрыв.",
-    lore: "Кристалл услышал пламя Арзона. Пуши чувствует, что замок хранит память о предыдущем Цикле.",
+    lore: "Кристалл услышал пламя Арзона. За закрытой дверью кто-то отвечает тихим эхом.",
     world: { width: 1900, height: 600, background: 0x0b0a24, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 420, height: 104 },
@@ -123,7 +123,7 @@ export const LEVELS = [
   {
     id: 5, key: "cascade-of-shadows", title: "Каскад теней", subtitle: "Два разрыва — два расчёта",
     description: "Настрой угол лампы для двух независимых мостов и следи за движущимся кристаллом.",
-    lore: "Две тени расходятся, как воспоминания. Арзон и Пуши должны выбрать одну дорогу сквозь обе.",
+    lore: "Две тени расходятся, как воспоминания. Арзон продолжает путь один, следуя за незнакомым знаком.",
     world: { width: 2300, height: 600, background: 0x0c0a27, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 350, height: 104 },
@@ -148,7 +148,7 @@ export const LEVELS = [
   {
     id: 6, key: "last-cycle", title: "Последний цикл", subtitle: "Свет должен выдержать",
     description: "В ограниченной зоне активируй сенсор и поймай момент, когда патрульный кристалл накроет широкую пропасть.",
-    lore: "Цикл замыкается вокруг Арзона. Пуши остаётся рядом — даже если этот свет станет последним.",
+    lore: "Цикл замыкается вокруг Арзона. Впереди — лишь свет, который он несёт сам.",
     world: { width: 2600, height: 600, background: 0x0d0a2a, groundY: 496 },
     platforms: [
       { id: "start-ground", x: 0, y: 496, width: 390, height: 104 },
@@ -253,16 +253,16 @@ LEVELS.push(
   createAdditionalLevel({ id: 7, key: "echo", title: "Отголосок", subtitle: "Узкий проход", description: "Пройди через узкий разрыв и найди точное положение света.", lore: "За первой дверью эхо повторило имя Арзона.", objective: "СОЕДИНИ БЕРЕГА", gaps: [{ x: 380, width: 190 }], parTimeSec: 42 }),
   createAdditionalLevel({ id: 8, key: "blind-zone", title: "Слепая зона", subtitle: "Два источника", description: "Последовательно активируй два независимых кристалла.", lore: "Не всякий свет показывает то, что находится перед ним.", objective: "СОЗДАЙ ДВА МОСТА", gaps: [{ x: 360, width: 210 }, { x: 900, width: 230 }], parTimeSec: 78 }),
   createAdditionalLevel({ id: 9, key: "pulse", title: "Пульс", subtitle: "Ритм движения", description: "Поймай положение патрулирующего кристалла.", lore: "Мир дышит в такт невидимому сердцу.", objective: "ПОЙМАЙ МОМЕНТ", gaps: [{ x: 390, width: 220 }], movingGapIndexes: [0], parTimeSec: 55 }),
-  createAdditionalLevel({ id: 10, key: "foothold", title: "Точка опоры", subtitle: "Двойная настройка", description: "Закрепи первый мост и перенеси лампу ко второму кристаллу.", lore: "Резонанс научил свет отвечать на точность.", objective: "СОБЕРИ ЦЕПОЧКУ МОСТОВ", gaps: [{ x: 350, width: 220 }, { x: 890, width: 260 }], parTimeSec: 82 }),
-  createAdditionalLevel({ id: 11, key: "pendulum", title: "Маятник", subtitle: "Нестабильный свет", description: "Следи за движущимся кристаллом и выбирай момент перехода.", lore: "Время раскачивает свет, как маятник над бездной.", objective: "ДОЖДИСЬ УСТОЙЧИВОЙ ТЕНИ", gaps: [{ x: 410, width: 245 }], movingGapIndexes: [0], parTimeSec: 58 }),
-  createAdditionalLevel({ id: 12, key: "drift", title: "Смещение", subtitle: "Два независимых участка", description: "Настрой два моста в правильной последовательности.", lore: "Даже неподвижные вещи здесь медленно меняют место.", objective: "СОЕДИНИ ДВА РАЗРЫВА", gaps: [{ x: 370, width: 235 }, { x: 920, width: 275 }], parTimeSec: 88 }),
-  createAdditionalLevel({ id: 13, key: "vanishing-path", title: "Исчезающий путь", subtitle: "Временный мост", description: "Создай мост от патрулирующего кристалла и не задерживайся.", lore: "Путь существует лишь пока его помнят.", objective: "ПОЙМАЙ ТЕНЬ И ПЕРЕЙДИ", gaps: [{ x: 400, width: 250 }], movingGapIndexes: [0], parTimeSec: 50 }),
-  createAdditionalLevel({ id: 14, key: "light-storm", title: "Световая буря", subtitle: "Аномалия", description: "Сочетай статичный и движущийся кристаллы.", lore: "Аномалия разорвала привычный порядок теней.", objective: "СНАЧАЛА ЗАКРЕПИ МОСТ, ЗАТЕМ ПОЙМАЙ ВТОРОЙ", gaps: [{ x: 360, width: 220 }, { x: 900, width: 285 }], movingGapIndexes: [1], parTimeSec: 92 }),
-  createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Перестрой свет между двумя независимыми мостами.", lore: "Маятник остановился. Наступила тишина перед последним циклом.", objective: "СОБЕРИ ЦЕПОЧКУ ТЕНЕЙ", gaps: [{ x: 385, width: 255 }, { x: 950, width: 300 }], movingGapIndexes: [1], parTimeSec: 95 }),
-  createAdditionalLevel({ id: 16, key: "last-frontier", title: "Последний рубеж", subtitle: "Сложный маршрут", description: "Преодолей два разрыва, один из кристаллов движется.", lore: "За горизонтом больше нет света, кроме того, что ты несёшь.", objective: "ПРЕОДОЛЕЙ ОБА РАЗРЫВА", gaps: [{ x: 400, width: 260 }, { x: 970, width: 310 }], movingGapIndexes: [1], parTimeSec: 100 }),
-  createAdditionalLevel({ id: 17, key: "two-sides", title: "Две стороны", subtitle: "Разветвлённые тени", description: "Закрепи первый мост и перенеси источник ко второму.", lore: "Каждый выбор оставляет собственную тень.", objective: "СОЕДИНИ ДВЕ СТОРОНЫ", gaps: [{ x: 350, width: 235 }, { x: 910, width: 280 }], movingGapIndexes: [0], parTimeSec: 96 }),
-  createAdditionalLevel({ id: 18, key: "sensor-echo", title: "Эхо сенсора", subtitle: "Двойной резонанс", description: "Настрой два моста и сохрани точность положения лампы.", lore: "Старые механизмы проснулись от знакомого прикосновения.", objective: "СОЗДАЙ ДВА МОСТА", gaps: [{ x: 420, width: 270 }, { x: 1010, width: 320 }], movingGapIndexes: [1], parTimeSec: 108 }),
-  createAdditionalLevel({ id: 19, key: "cycle-edge", title: "Грань цикла", subtitle: "Последняя проверка", description: "Синхронизируй движущийся кристалл с последним переходом.", lore: "Граница между светом и тьмой стала почти невидимой.", objective: "ПОЙМАЙ СОВПАДЕНИЕ ФАЗ", gaps: [{ x: 390, width: 250 }, { x: 960, width: 315 }], movingGapIndexes: [0, 1], parTimeSec: 112 }),
+  createAdditionalLevel({ id: 10, key: "meeting", title: "Встреча", subtitle: "Новая связь", description: "Освободи Пуши из кристалла. Научи её удерживать движущуюся тень, пока ты переходишь мост.", lore: "За первым мостом Арзон находит кошку, запертую внутри фиолетового кристалла. Её зов — тот самый свет, который вёл его с начала пути.", objective: "ОСВОБОДИ ПУШИ И ЗАКРЕПИ ВТОРОЙ МОСТ", gaps: [{ x: 350, width: 220 }, { x: 890, width: 260 }], movingGapIndexes: [1], parTimeSec: 90 }),
+  createAdditionalLevel({ id: 11, key: "pendulum", title: "Маятник", subtitle: "Нестабильный свет", description: "Следи за движущимся кристаллом и выбирай момент перехода.", lore: "Пуши впервые чувствует ритм движущегося кристалла. Её резонанс удерживает тень, но лишь на несколько секунд.", objective: "ДОЖДИСЬ УСТОЙЧИВОЙ ТЕНИ", gaps: [{ x: 410, width: 245 }], movingGapIndexes: [0], parTimeSec: 58 }),
+  createAdditionalLevel({ id: 12, key: "drift", title: "Смещение", subtitle: "Два независимых участка", description: "Настрой два моста в правильной последовательности.", lore: "Пуши учится слышать кристаллы. Арзон меняет направление света, а она удерживает путь.", objective: "СОЕДИНИ ДВА РАЗРЫВА", gaps: [{ x: 370, width: 235 }, { x: 920, width: 275 }], movingGapIndexes: [1], parTimeSec: 96 }),
+  createAdditionalLevel({ id: 13, key: "vanishing-path", title: "Исчезающий путь", subtitle: "Временный мост", description: "Создай мост от патрулирующего кристалла и не задерживайся.", lore: "Мост начинает исчезать. Пуши закрепляет тень, пока Арзон успевает добраться до другого берега.", objective: "ПОЙМАЙ ТЕНЬ И ПЕРЕЙДИ", gaps: [{ x: 400, width: 250 }], movingGapIndexes: [0], parTimeSec: 50 }),
+  createAdditionalLevel({ id: 14, key: "light-storm", title: "Световая буря", subtitle: "Аномалия", description: "Сочетай статичный и движущийся кристаллы.", lore: "Аномалия заставляет кристаллы двигаться вразнобой. Теперь Арзон и Пуши должны действовать в одном ритме.", objective: "СНАЧАЛА ЗАКРЕПИ МОСТ, ЗАТЕМ ПОЙМАЙ ВТОРОЙ", gaps: [{ x: 360, width: 220 }, { x: 900, width: 285 }], movingGapIndexes: [1], parTimeSec: 92 }),
+  createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Перестрой свет между двумя независимыми мостами.", lore: "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.", objective: "СОБЕРИ ЦЕПОЧКУ ТЕНЕЙ", gaps: [{ x: 385, width: 255 }, { x: 950, width: 300 }], movingGapIndexes: [1], parTimeSec: 95 }),
+  createAdditionalLevel({ id: 16, key: "last-frontier", title: "Последний рубеж", subtitle: "Сложный маршрут", description: "Преодолей два разрыва, один из кристаллов движется.", lore: "За горизонтом гаснет свет. Пуши удерживает тень, пока Арзон несёт единственный источник дальше.", objective: "ПРЕОДОЛЕЙ ОБА РАЗРЫВА", gaps: [{ x: 400, width: 260 }, { x: 970, width: 310 }], movingGapIndexes: [1], parTimeSec: 100 }),
+  createAdditionalLevel({ id: 17, key: "two-sides", title: "Две стороны", subtitle: "Разветвлённые тени", description: "Закрепи первый мост и перенеси источник ко второму.", lore: "Кристаллы разделяют путь. Арзон и Пуши расходятся, чтобы удержать два моста одновременно.", objective: "СОЕДИНИ ДВЕ СТОРОНЫ", gaps: [{ x: 350, width: 235 }, { x: 910, width: 280 }], movingGapIndexes: [0], parTimeSec: 96 }),
+  createAdditionalLevel({ id: 18, key: "sensor-echo", title: "Эхо сенсора", subtitle: "Двойной резонанс", description: "Настрой два моста и сохрани точность положения лампы.", lore: "Старые механизмы узнают резонанс Пуши. Она закрепляет мост, пока Арзон настраивает лампу.", objective: "СОЗДАЙ ДВА МОСТА", gaps: [{ x: 420, width: 270 }, { x: 1010, width: 320 }], movingGapIndexes: [1], parTimeSec: 108 }),
+  createAdditionalLevel({ id: 19, key: "cycle-edge", title: "Грань цикла", subtitle: "Последняя проверка", description: "Синхронизируй движущийся кристалл с последним переходом.", lore: "На краю Цикла два кристалла движутся в противофазе. Пуши удерживает один путь, пока Арзон создаёт другой.", objective: "ПОЙМАЙ СОВПАДЕНИЕ ФАЗ", gaps: [{ x: 390, width: 250 }, { x: 960, width: 315 }], movingGapIndexes: [0, 1], parTimeSec: 112 }),
   createAdditionalLevel({ id: 20, key: "final-cycle", title: "Последний цикл", subtitle: "Финал", description: "Пройди последнее испытание и замкни цикл.", lore: "Арзон понял: свет не уничтожает тьму. Он показывает дорогу сквозь неё.", objective: "ЗАМКНИ ПОСЛЕДНИЙ ЦИКЛ", gaps: [{ x: 400, width: 275 }, { x: 1000, width: 330 }], movingGapIndexes: [1], parTimeSec: 120 })
 );
 
@@ -273,6 +273,8 @@ function attachLevelMetadataAndHints(level) {
   if (!chapter || level.id < chapter.firstLevel || level.id > chapter.lastLevel) {
     throw new Error(`Level ${level.id}: invalid chapter assignment`);
   }
+  level.companionAvailable = level.id >= 10;
+  level.companionRole = level.companionAvailable ? "anchor-moving-shadows" : null;
   level.chapterKey = chapter.key;
   level.chapterTitle = chapter.title;
   level.localizationKeys = {

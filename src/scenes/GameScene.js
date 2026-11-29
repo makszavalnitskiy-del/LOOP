@@ -1,6 +1,7 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
+import { anchorShadowBridge, resolveBridgeShadow, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
@@ -27,6 +28,10 @@ export class GameScene extends Phaser.Scene {
     this.player = null;
     this.playerVisual = null;
     this.pushi = null;
+    this.pushiDiscovered = false;
+    this.pushiAnchorBridge = null;
+    this.pushiAnchorCooldownUntil = 0;
+    this.pushiCommandTarget = null;
     this.platforms = [];
     this.obstacles = [];
     this.bridges = [];
@@ -487,18 +492,22 @@ export class GameScene extends Phaser.Scene {
     this.player = this.physics.add.sprite(start.x, start.y, "arzon");
     this.player.setVisible(false);
     this.player.setSize(PLAYER_WIDTH, PLAYER_HEIGHT);
-    this.player.setOffset((this.player.width - PLAYER_WIDTH) / 2, (this.player.height - PLAYER_HEIGHT) / 2);
+    // Align the invisible physics capsule with Arzon's visible feet.
+    this.player.setOffset((this.player.width - PLAYER_WIDTH) / 2, 104);
     this.player.setCollideWorldBounds(false);
     this.player.setGravityY(1050);
     this.player.setMaxVelocity(PLAYER_SPEED, 900);
     this.player.setDragX(PLAYER_DRAG);
     this.player.setBounce(0);
     this.playerVisual = this.add.container(start.x, start.y).setDepth(20);
-    this.arzon = this.add.image(0, -10, "arzon").setDisplaySize(61.3, 92);
+    this.arzon = this.add.image(0, 0, "arzon").setDisplaySize(61.3, 92);
     this.arzonBaseScaleX = this.arzon.scaleX;
     this.arzonBaseScaleY = this.arzon.scaleY;
     this.playerVisual.add(this.arzon);
-    this.arzonShadow = this.add.ellipse(start.x, this.worldGroundY + 39, 34, 7, 0x02040e, 0.56).setDepth(18);
+    this.arzonLegs = this.add.graphics();
+    this.playerVisual.add(this.arzonLegs);
+    this.arzonGroundRim = this.add.ellipse(start.x, this.worldGroundY + 1, 38, 9, 0x3bcfff, 0.12).setDepth(17);
+    this.arzonShadow = this.add.ellipse(start.x, this.worldGroundY + 4, 34, 6, 0x02040e, 0.62).setDepth(18);
     this.arzonAura = this.add.circle(start.x, start.y, 29, 0x53eaff, 0.075).setDepth(19);
     this.landingDustGraphics = this.add.graphics().setDepth(19);
     this.landingDust = [];
@@ -509,15 +518,114 @@ export class GameScene extends Phaser.Scene {
   }
 
   createCompanion() {
+    if (!this.level.companionAvailable) {
+      this.pushi = null;
+      this.pushiDiscovered = false;
+      return;
+    }
     const start = this.level.playerStart;
-    this.pushiShadow = this.add.ellipse(start.x - 55, this.worldGroundY + 39, 24, 5.3, 0x050611, 0.5).setDepth(13);
-    this.pushiAura = this.add.circle(start.x - 55, start.y, 17.3, 0x9b63ff, 0.09).setDepth(14);
-    this.pushi = this.add.image(start.x - 55, start.y, "pushi").setDisplaySize(45.3, 50).setDepth(15);
+    const encounter = this.level.id === 10;
+    const spawnX = encounter ? 760 : start.x - 55;
+    const spawnY = encounter ? this.worldGroundY - 25 : start.y + 21;
+    this.pushiDiscovered = !encounter;
+    this.pushiShadow = this.add.ellipse(spawnX, this.worldGroundY + 4, 26, 5.5, 0x050611, 0.62)
+      .setDepth(18).setAlpha(encounter ? 0 : 1);
+    this.pushiAura = this.add.circle(spawnX, spawnY - 5, 19, 0x9b63ff, 0.12)
+      .setDepth(19).setAlpha(encounter ? 0 : 1);
+    this.pushi = this.add.image(spawnX, spawnY, "pushi").setDisplaySize(45.3, 50).setDepth(20)
+      .setAlpha(encounter ? 0 : 1);
     this.pushiBaseScaleX = this.pushi.scaleX;
     this.pushiBaseScaleY = this.pushi.scaleY;
-    this.pushiTarget = new Phaser.Math.Vector2(start.x - 55, start.y);
-    this.pushiResonanceBeam = this.add.graphics().setDepth(14);
+    this.pushiFeet = this.add.graphics().setDepth(21).setAlpha(encounter ? 0 : 1);
+    if (encounter) {
+      this.pushiPrison = this.add.graphics().setPosition(spawnX, spawnY).setDepth(22);
+      this.pushiPrison.fillGradientStyle(0x5b3eaf, 0x9c6dff, 0x20194f, 0x7042c4, 0.34);
+      this.pushiPrison.fillPoints([
+        new Phaser.Geom.Point(0, -43), new Phaser.Geom.Point(31, -15),
+        new Phaser.Geom.Point(25, 30), new Phaser.Geom.Point(0, 43),
+        new Phaser.Geom.Point(-25, 30), new Phaser.Geom.Point(-31, -15)
+      ], true);
+      this.pushiPrison.lineStyle(2, 0xd5b7ff, 0.82);
+      this.pushiPrison.strokePoints([
+        new Phaser.Geom.Point(0, -43), new Phaser.Geom.Point(31, -15),
+        new Phaser.Geom.Point(25, 30), new Phaser.Geom.Point(0, 43),
+        new Phaser.Geom.Point(-25, 30), new Phaser.Geom.Point(-31, -15)
+      ], true);
+      this.pushiPrison.lineStyle(1, 0xf0dcff, 0.52);
+      this.pushiPrison.lineBetween(-18, -22, 16, 24);
+      this.pushiPrison.lineBetween(17, -23, -15, 25);
+      this.pushiPrison.fillStyle(0xc9a8ff, 0.18);
+      this.pushiPrison.fillCircle(-12, -16, 7);
+    }
+    this.pushiTarget = new Phaser.Math.Vector2(spawnX, spawnY);
+    this.pushiResonanceBeam = this.add.graphics().setDepth(19);
     this.pushiDanger = false;
+  }
+
+  checkPushiEncounter() {
+    if (this.level.id !== 10 || this.pushiDiscovered || this.player.x < 650) return false;
+    this.pushiDiscovered = true;
+    this.sdk?.saveProgress?.({ pushiDiscovered: true });
+    try {
+      const stored = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...stored, pushiDiscovered: true }));
+    } catch (error) {
+      console.warn("[LOOP] Не удалось сохранить встречу с Пуши:", error);
+    }
+    this.transitioning = true;
+    this.player.setVelocity(0, 0);
+    this.pushi.setAlpha(1).setScale(this.pushiBaseScaleX * 0.55, this.pushiBaseScaleY * 0.55);
+    this.pushiPrison?.setAlpha(0.82);
+    this.pushiAura.setAlpha(0.25).setScale(0.6);
+    this.pushiShadow.setAlpha(0.7);
+    this.tweens.add({
+      targets: this.pushi, scaleX: this.pushiBaseScaleX, scaleY: this.pushiBaseScaleY,
+      duration: 720, ease: "Back.Out"
+    });
+    this.tweens.add({ targets: this.pushiAura, alpha: 0.12, scale: 1.25, duration: 1100, yoyo: true, ease: "Sine.easeOut" });
+    if (this.pushiPrison) {
+      this.tweens.add({ targets: this.pushiPrison, alpha: 0, duration: 680, ease: "Cubic.easeOut",
+        onComplete: () => { this.pushiPrison?.destroy(); this.pushiPrison = null; } });
+    }
+    this.cameras.main.flash(420, 116, 76, 255);
+    this.soundFX?.playCrystal?.();
+    this.time.delayedCall(950, () => {
+      this.transitioning = false;
+      this.showCompanionMessage("АРЗОН ОСВОБОДИЛ ПУШИ. НАЖМИ E ИЛИ ПУШИ, ЧТОБЫ ЗАКРЕПИТЬ ДВИЖУЩУЮСЯ ТЕНЬ.");
+    });
+    return true;
+  }
+
+  showCompanionMessage(message) {
+    if (!this.hintText) return;
+    this.tweens.killTweensOf(this.hintText);
+    this.hintText.setText(message).setAlpha(1);
+    this.tweens.add({ targets: this.hintText, alpha: 0, delay: 5600, duration: 650, ease: "Sine.easeIn" });
+  }
+
+  commandPushiAnchor() {
+    if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
+    const now = this.time.now;
+    if (now < this.pushiAnchorCooldownUntil) {
+      this.showCompanionMessage("ПУШИ НУЖНО НЕМНОГО ВРЕМЕНИ, ЧТОБЫ ВОССТАНОВИТЬ РЕЗОНАНС.");
+      return false;
+    }
+    const candidates = this.bridges
+      .filter(item => item.active && !item.fixed && item.shadow?.active && this.obstacles.find(o => o.data.id === item.obstacleId)?.data.patrol)
+      .map(item => ({ item, distance: Math.abs(item.gap.x + item.gap.width / 2 - this.player.x) }))
+      .filter(entry => entry.distance < 560)
+      .sort((a, b) => a.distance - b.distance);
+    const chosen = candidates[0]?.item;
+    if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
+      this.showCompanionMessage("СНАЧАЛА СОЗДАЙ ТЕНЬ МОСТА. ПУШИ МОЖЕТ УДЕРЖАТЬ ТОЛЬКО ДВИЖУЩИЙСЯ КРИСТАЛЛ.");
+      return false;
+    }
+    this.pushiAnchorBridge = chosen;
+    this.pushiAnchorCooldownUntil = now + PUSHI_ANCHOR_COOLDOWN_MS;
+    this.pushiCommandTarget = new Phaser.Math.Vector2(chosen.gap.x + chosen.gap.width / 2, this.worldGroundY - 25);
+    this.soundFX?.playBridgeLock?.();
+    this.showCompanionMessage("ПУШИ ЗАКРЕПИЛА ТЕНЬ. У ТЕБЯ ЕСТЬ НЕСКОЛЬКО СЕКУНД, ЧТОБЫ ПЕРЕЙТИ МОСТ.");
+    return true;
   }
 
   createPortal() {
@@ -741,15 +849,18 @@ export class GameScene extends Phaser.Scene {
       graphic.fillStyle(0x20295b, 0.72); graphic.fillCircle(x, y, width / 2);
       graphic.lineStyle(2, 0x6deaff, 0.72); graphic.strokeCircle(x, y, width / 2);
       const text = this.add.text(x, y, label, {
-        fontFamily: "Nunito, sans-serif", fontSize: "22px", fontStyle: "900", color: "#e5fbff"
+        fontFamily: "Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
       const zone = this.add.zone(x, y, width, width).setInteractive().setScrollFactor(0).setDepth(53);
       zone.on("pointerdown", pointer => {
         if (this.transitioning || this.dead || this.completed || this.paused) return;
         this.unlockAudio();
-        this.pointerOwners.set(pointer.id, action);
-        if (action === "jump") this.queueJump();
-        this.refreshMobileInput();
+        if (action === "anchor") this.commandPushiAnchor();
+        else {
+          this.pointerOwners.set(pointer.id, action);
+          if (action === "jump") this.queueJump();
+          this.refreshMobileInput();
+        }
         graphic.setAlpha(1);
       });
       this.touchControls.push({ zone, graphic, text, action, width });
@@ -758,12 +869,13 @@ export class GameScene extends Phaser.Scene {
     addControl(56, h - 62, "◀", "left");
     addControl(124, h - 62, "▶", "right");
     addControl(this.scale.width - 68, h - 66, "↑", "jump", 66);
+    if (this.level.companionAvailable) addControl(this.scale.width - 160, h - 66, "ПУШИ", "anchor", 74);
   }
 
   layoutTouchControls(width = this.scale.width, height = this.scale.height) {
     for (const control of this.touchControls ?? []) {
-      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : width - 68;
-      const y = height - (control.action === "jump" ? 66 : 62);
+      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : control.action === "anchor" ? width - 160 : width - 68;
+      const y = height - (control.action === "jump" || control.action === "anchor" ? 66 : 62);
       const radius = control.width / 2;
       control.graphic.clear();
       control.graphic.fillStyle(0x20295b, 0.72);
@@ -772,6 +884,66 @@ export class GameScene extends Phaser.Scene {
       control.graphic.strokeCircle(x, y, radius);
       control.text.setPosition(x, y);
       control.zone.setPosition(x, y);
+    }
+  }
+
+  hasGroundSupport(x) {
+    if ((this.platforms ?? []).some(platform => x >= platform.x && x <= platform.x + platform.width)) return true;
+    return (this.bridges ?? []).some(item => item.active && x >= item.gap.x && x <= item.gap.x + item.gap.width);
+  }
+
+  drawArzonLegs(time, grounded, moving) {
+    if (!this.arzonLegs) return;
+    const g = this.arzonLegs;
+    g.clear();
+    const phase = moving ? Math.sin(time / 88) : 0;
+    // Volumetric forearms and small palms give the flame spirit a readable humanoid silhouette.
+    for (const side of [-1, 1]) {
+      const armSwing = moving ? -phase * side * 4 : Math.sin(time / 420) * side;
+      const shoulder = { x: side * 17, y: -7 };
+      const elbow = { x: side * (23 + armSwing * 0.45), y: 5 + Math.abs(armSwing) * 0.2 };
+      const hand = { x: side * (25 + armSwing), y: 15 + Math.max(0, armSwing) * 0.35 };
+      g.lineStyle(7, 0x10356f, 0.98);
+      g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
+      g.lineBetween(elbow.x, elbow.y, hand.x, hand.y);
+      g.lineStyle(2, 0x71eaff, 0.78);
+      g.lineBetween(shoulder.x - side * 1.5, shoulder.y, elbow.x - side * 1.5, elbow.y);
+      g.fillStyle(0x0b2555, 1);
+      g.fillCircle(hand.x, hand.y, 4.2);
+      g.fillStyle(0x8df5ff, 0.92);
+      g.fillCircle(hand.x - side, hand.y - 1.5, 1.6);
+    }
+    for (let index = 0; index < 2; index++) {
+      const side = index === 0 ? -1 : 1;
+      const swing = phase * side * 6;
+      const lift = moving ? Math.max(0, Math.cos(time / 88) * side) * 4 : 0;
+      const footX = side * 8 + swing;
+      const legBottom = grounded ? 40 - lift : 34;
+      g.fillGradientStyle(0x102e67, 0x1d7bc0, 0x081b49, 0x164c91, 1);
+      g.fillRoundedRect(footX - 3.8, 22, 7.6, legBottom - 22, 3.5);
+      g.lineStyle(1.1, 0x8feaff, 0.72);
+      g.lineBetween(footX - 1.8, 25, footX - 1.8, legBottom - 2);
+      g.fillStyle(0x07132f, 0.95);
+      g.fillEllipse(footX + side * 2, legBottom + 2, 14, 7);
+      g.fillStyle(0x69eaff, 0.85);
+      g.fillEllipse(footX + side * 1.5, legBottom + 0.5, 7, 2.2);
+    }
+  }
+
+  drawPushiPaws(time, moving) {
+    if (!this.pushiFeet) return;
+    const g = this.pushiFeet;
+    g.clear();
+    const stride = moving ? Math.sin(time / 78) * 4 : 0;
+    for (let index = 0; index < 4; index++) {
+      const front = index >= 2;
+      const side = index % 2 === 0 ? -1 : 1;
+      const x = side * (front ? 11 : 9) + (moving ? stride * side * (front ? 1 : -1) : 0);
+      const y = 20 + (moving ? Math.max(0, Math.cos(time / 78 + index * Math.PI) * 2) : 0);
+      g.fillStyle(0x17102f, 0.98);
+      g.fillEllipse(x, y, 11, 6.5);
+      g.fillStyle(0xc58cff, 0.88);
+      g.fillEllipse(x + side, y - 1.5, 5, 2);
     }
   }
 
@@ -845,10 +1017,12 @@ export class GameScene extends Phaser.Scene {
       rightArrow: Phaser.Input.Keyboard.KeyCodes.RIGHT,
       jumpW: Phaser.Input.Keyboard.KeyCodes.W,
       jumpUp: Phaser.Input.Keyboard.KeyCodes.UP,
-      jumpSpace: Phaser.Input.Keyboard.KeyCodes.SPACE
+      jumpSpace: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      companion: Phaser.Input.Keyboard.KeyCodes.E
     });
     this.keyboardJumpHandler = event => {
       if ([32, 38, 87].includes(event.keyCode)) this.queueJump();
+      if (event.keyCode === Phaser.Input.Keyboard.KeyCodes.E) this.commandPushiAnchor();
     };
     this.input.keyboard.on("keydown", this.keyboardJumpHandler);
     this.keyboardPauseHandler = event => { if (event.key === "Escape") { event.preventDefault(); this.togglePause(); } };
@@ -1134,6 +1308,7 @@ export class GameScene extends Phaser.Scene {
       fontFamily: "Nunito, sans-serif", fontSize: Math.max(9, Math.min(12, height * 0.021)) + "px",
       fontStyle: "700", color: "#8c9ed0", align: "center", wordWrap: { width: width - 48 }
     }).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    if (this.level.id === 10) lore.setText("ЗА ПЕРВЫМ МОСТОМ АРЗОН НАХОДИТ ПУШИ, ЗАПЕРТУЮ В ФИОЛЕТОВОМ КРИСТАЛЛЕ.");
     this.levelIntroTexts = [title, subtitle, lore];
     this.tweens.add({ targets: this.levelIntroTexts, alpha: 0, delay: 4200, duration: 900,
       onComplete: () => { this.levelIntroTexts?.forEach(item => item.destroy()); this.levelIntroTexts = null; } });
@@ -1173,16 +1348,15 @@ export class GameScene extends Phaser.Scene {
         item.bridge.setAlpha(0.06);
         continue;
       }
-      const shadow = item.fixed && item.fixedShadow
-        ? item.fixedShadow
-        : ShadowProjection.calculate({
-          lightX: this.lamp.x,
-          lightY: this.lamp.y,
-          obstacle: { x: obstacle.x, y: obstacle.y, width: obstacle.width, height: obstacle.height },
-          groundY: this.worldGroundY,
-          gapStart: item.gap.x,
-          gapEnd: item.gap.x + item.gap.width
-        });
+      const liveShadow = ShadowProjection.calculate({
+        lightX: this.lamp.x,
+        lightY: this.lamp.y,
+        obstacle: { x: obstacle.x, y: obstacle.y, width: obstacle.width, height: obstacle.height },
+        groundY: this.worldGroundY,
+        gapStart: item.gap.x,
+        gapEnd: item.gap.x + item.gap.width
+      });
+      const shadow = resolveBridgeShadow(item, this.time.now, liveShadow);
       item.shadow = shadow;
       const color = obstacle.data.color ?? 0x70eaff;
       if (shadow.polygon.length) {
@@ -1245,6 +1419,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.player || this.dead || this.completed || this.transitioning || this.paused) return;
     const safeDelta = Math.min(delta || 16.67, 40);
     this.levelElapsed += safeDelta;
+    if (this.checkPushiEncounter()) return;
     this.updatePatrols(safeDelta);
     this.updateAllBridges();
     this.updateSensors(safeDelta);
@@ -1337,16 +1512,20 @@ export class GameScene extends Phaser.Scene {
     const sx = grounded ? 1 + this.landSquash * (moving ? 0.12 : 0.18) : 0.82;
     const sy = grounded ? 1 - this.landSquash * (moving ? 0.1 : 0.14) : 1.2;
     this.arzon.setScale(this.arzonBaseScaleX * sx, this.arzonBaseScaleY * sy);
-    this.arzon.y = -10 + bob * 0.25;
+    this.arzon.y = bob * 0.25;
     this.arzon.angle = grounded
-      ? (moving ? speedRatio * 8 : Math.sin(time / 310) * 1.4)
-      : Phaser.Math.Clamp(speedRatio * 7, -9, 9);
+      ? (moving ? speedRatio * 3 : Math.sin(time / 310) * 0.5)
+      : Phaser.Math.Clamp(speedRatio * 4, -6, 6);
+    this.drawArzonLegs(time, grounded, moving);
     this.arzonAura.setPosition(this.player.x, this.player.y - 4);
     const shadowHeight = Math.max(0, this.worldGroundY - this.player.y);
     const shadowScale = Phaser.Math.Clamp(1 - shadowHeight / 240, 0.38, 1);
-    this.arzonShadow.setPosition(this.player.x, this.worldGroundY + 39);
+    const arzonSupported = this.hasGroundSupport(this.player.x);
+    this.arzonShadow.setPosition(this.player.x, this.worldGroundY + 4);
+    this.arzonGroundRim.setPosition(this.player.x, this.worldGroundY + 1);
     this.arzonShadow.setScale(shadowScale, shadowScale);
-    this.arzonShadow.setAlpha(0.56 * shadowScale);
+    this.arzonShadow.setAlpha(arzonSupported ? 0.62 * shadowScale : 0.12 * shadowScale);
+    this.arzonGroundRim.setAlpha(arzonSupported ? 0.12 * shadowScale : 0.025);
     const nearestBridge = this.bridges.reduce((nearest, bridge) => {
       const distance = Math.abs((bridge.gap.x + bridge.gap.width / 2) - this.player.x);
       return !nearest || distance < nearest.distance ? { bridge, distance } : nearest;
@@ -1355,34 +1534,50 @@ export class GameScene extends Phaser.Scene {
     this.arzonAura.setAlpha(bridgeNear ? 0.15 : 0.065);
     this.arzonAura.setFillStyle(bridgeNear ? 0x9c8bff : 0x53eaff, bridgeNear ? 0.14 : 0.065);
 
-    const targetX = this.player.x - this.facing * 64;
-    const targetY = this.player.y + (grounded ? 8 : 20);
-    this.pushiTarget.set(targetX, targetY);
-    this.pushi.x = Phaser.Math.Linear(this.pushi.x, this.pushiTarget.x, 0.085);
-    this.pushi.y = Phaser.Math.Linear(this.pushi.y, this.pushiTarget.y + Math.sin(time / 190) * 3, 0.095);
-    this.pushi.flipX = this.facing < 0;
-    const pulse = Math.sin(time / 145) * 0.035;
-    this.pushi.setScale(this.pushiBaseScaleX * (1 + pulse), this.pushiBaseScaleY * (1 - pulse));
-    this.pushi.angle = Math.sin(time / 330) * 2.2;
-    this.pushiAura.setPosition(this.pushi.x, this.pushi.y + 4);
-    this.pushiShadow.setPosition(this.pushi.x, this.worldGroundY + 39);
-    this.pushiResonanceBeam?.clear();
-    const heartSensor = this.sensorObjects?.find(item => item.data.id === "heart-sensor");
-    if (this.level.id === 20 && heartSensor?.activated && !heartSensor.challengeComplete) {
+    if (this.pushi && this.pushiDiscovered) {
+      const targetX = this.pushiCommandTarget?.x ?? this.player.x - this.facing * 64;
+      const targetY = this.pushiCommandTarget?.y ?? this.player.y + (grounded ? 21 : 24);
+      this.pushiTarget.set(targetX, targetY);
+      this.pushi.x = Phaser.Math.Linear(this.pushi.x, this.pushiTarget.x, 0.11);
+      this.pushi.y = Phaser.Math.Linear(this.pushi.y, this.pushiTarget.y, 0.14);
+      this.pushi.flipX = this.pushiTarget.x < this.pushi.x;
+      const companionMoving = Math.abs(this.pushiTarget.x - this.pushi.x) > 3;
+      const pulse = companionMoving ? 0 : Math.sin(time / 300) * 0.012;
+      this.pushi.setScale(this.pushiBaseScaleX * (1 + pulse), this.pushiBaseScaleY * (1 - pulse));
+      this.pushi.angle = companionMoving ? Math.sin(time / 95) * 3.2 : 0;
+      this.drawPushiPaws(time, companionMoving);
+      this.pushiFeet.setPosition(this.pushi.x, this.pushi.y);
+      this.pushiAura.setPosition(this.pushi.x, this.pushi.y - 5);
+      const pushiSupported = this.hasGroundSupport(this.pushi.x);
+      this.pushiShadow.setPosition(this.pushi.x, this.worldGroundY + 4);
+      this.pushiShadow.setScale(pushiSupported ? 1 : 0.72, 1);
+      this.pushiShadow.setAlpha(pushiSupported ? 0.62 : 0.12);
+      this.pushiResonanceBeam?.clear();
+      if (this.pushiAnchorBridge && this.pushiAnchorBridge.companionAnchorUntil > time) {
+        const centerX = this.pushiAnchorBridge.gap.x + this.pushiAnchorBridge.gap.width / 2;
+        this.pushiResonanceBeam?.lineStyle(2.5, 0xcaa7ff, 0.55 + Math.sin(time / 120) * 0.16);
+        this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, centerX, this.worldGroundY - 4);
+      } else {
+        this.pushiAnchorBridge = null;
+        this.pushiCommandTarget = null;
+      }
+    }
+    if (this.pushi && this.pushiDiscovered) {
+      const heartSensor = this.sensorObjects?.find(item => item.data.id === "heart-sensor");
+      if (this.level.id === 20 && heartSensor?.activated && !heartSensor.challengeComplete) {
       this.pushiAura.setScale(1.8 + Math.sin(time / 95) * 0.12);
       this.pushiAura.setFillStyle(0xffd28a, 0.24);
       this.pushiResonanceBeam?.lineStyle(3, 0xffd28a, 0.48 + Math.sin(time / 110) * 0.16);
-      this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, this.player.x, this.player.y - 8);
+        this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, this.player.x, this.player.y - 8);
+      }
+      const nearEdge = this.gaps.some(gap =>
+        this.player.x > gap.x - 82 && this.player.x < gap.x + gap.width + 82
+      );
+      this.pushiDanger = nearEdge && !this.bridges.every(bridge => bridge.active);
+      this.pushiAura.setFillStyle(this.pushiDanger ? 0xff668f : (bridgeNear ? 0x72eaff : 0x9b63ff), this.pushiDanger ? 0.2 : 0.1);
+      this.pushiAura.setAlpha(this.pushiDanger ? 0.24 : 0.1);
+      this.pushi.setTint(this.pushiDanger ? 0xffc4df : 0xffffff);
     }
-    this.pushiShadow.setScale(grounded ? 1 : 0.72, 1);
-    const nearEdge = this.gaps.some(gap =>
-      this.player.x > gap.x - 82 && this.player.x < gap.x + gap.width + 82
-    );
-    this.pushiDanger = nearEdge && !this.bridges.every(bridge => bridge.active);
-    this.pushiAura.setFillStyle(this.pushiDanger ? 0xff668f : (bridgeNear ? 0x72eaff : 0x9b63ff), this.pushiDanger ? 0.2 : 0.1);
-    this.pushiAura.setAlpha(this.pushiDanger ? 0.24 : 0.1);
-    this.pushi.setTint(this.pushiDanger ? 0xffc4df : 0xffffff);
-    this.pushi.angle = Math.sin(time / (this.pushiDanger ? 150 : 330)) * (this.pushiDanger ? 4.5 : 2.2);
   }
 
   updateLightAtmosphere(time) {
@@ -1773,6 +1968,8 @@ export class GameScene extends Phaser.Scene {
     if (this.input.keyboard && this.keyboardJumpHandler) this.input.keyboard.off("keydown", this.keyboardJumpHandler);
     if (this.input.keyboard && this.keyboardPauseHandler) this.input.keyboard.off("keydown", this.keyboardPauseHandler);
     if (this.input.keyboard && this.keyboardDebugHandler) this.input.keyboard.off("keydown", this.keyboardDebugHandler);
+    this.pushiFeet?.destroy();
+    this.pushiResonanceBeam?.destroy();
     this.scale.off("resize", this.handleResize, this);
     this.hitboxDebug?.destroy();
     this.pauseOverlay?.destroy(true);
