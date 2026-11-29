@@ -638,10 +638,11 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setViewport(0, 0, width, height);
     this.positionHudButton(this.hudButtons?.hint, width / 2 - 150, 30);
     this.positionHudButton(this.hudButtons?.lamp, width / 2 - 48, 30);
-    this.positionHudButton(this.hudButtons?.restart, width - 310, 30);
-    this.positionHudButton(this.hudButtons?.menu, width - 222, 30);
-    this.positionHudButton(this.hudButtons?.pause, width - 140, 30);
-    this.positionHudButton(this.hudButtons?.mute, width - 54, 30);
+    const compactHud = width < 1000;
+    this.positionHudButton(this.hudButtons?.restart, width - (compactHud ? 270 : 310), 30);
+    this.positionHudButton(this.hudButtons?.menu, width - (compactHud ? 190 : 222), 30);
+    this.positionHudButton(this.hudButtons?.pause, width - (compactHud ? 112 : 140), 30);
+    this.positionHudButton(this.hudButtons?.mute, width - (compactHud ? 42 : 54), 30);
     this.shadowStatusText?.setPosition(width / 2 + 74, 30);
     this.hintText?.setPosition(width / 2, height - 24);
     this.layoutTouchControls(width, height);
@@ -1057,18 +1058,22 @@ export class GameScene extends Phaser.Scene {
     this.paused = true;
     this.physics.world.pause();
     this.tweens.pauseAll();
+    const compact = this.scale.height < 500;
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(120);
     this.pauseOverlay = panel;
     const width = Math.min(430, this.scale.width - 32);
-    panel.add(this.add.rectangle(0, 0, width, Math.min(430, this.scale.height - 28), 0x080b22, 0.985).setStrokeStyle(2, 0x8b7aff, 1));
-    panel.add(this.add.text(0, -174, "ПАУЗА", { fontFamily: "Nunito, sans-serif", fontSize: "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
-    this.createPauseButton(panel, 0, -112, "ПРОДОЛЖИТЬ", () => this.closePause(), width - 64);
-    this.createPauseButton(panel, 0, -62, "ПЕРЕЗАПУСТИТЬ УРОВЕНЬ", () => this.restartLevel(), width - 64);
-    this.createPauseButton(panel, 0, -12, "ГРОМКОСТЬ SFX / МУЗЫКИ  −", () => this.soundFX?.setMasterVolume?.(Math.max(0.03, (this.soundFX.getMasterVolume?.() ?? 0.24) - 0.03)), width - 64);
-    this.createPauseButton(panel, 0, 34, "ГРОМКОСТЬ SFX / МУЗЫКИ  +", () => this.soundFX?.setMasterVolume?.(Math.min(0.4, (this.soundFX.getMasterVolume?.() ?? 0.24) + 0.03)), width - 64);
-    this.createPauseButton(panel, 0, 82, "ПОЛНЫЙ ЭКРАН", () => this.scale.toggleFullscreen(), width - 64);
-    this.createPauseButton(panel, 0, 132, "В ГЛАВНОЕ МЕНЮ", () => this.returnToMenu(), width - 64);
-    this.createPauseButton(panel, 0, 178, "ХИТБОКСЫ: F3", () => this.toggleHitboxDebug(), width - 64);
+    const panelHeight = Math.min(430, this.scale.height - 24);
+    panel.add(this.add.rectangle(0, 0, width, panelHeight, 0x080b22, 0.985).setStrokeStyle(2, 0x8b7aff, 1));
+    panel.add(this.add.text(0, compact ? -148 : -174, "ПАУЗА", { fontFamily: "Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
+    const positions = compact ? [-108, -66, -24, 18, 60, 102, 144] : [-112, -62, -12, 34, 82, 132, 178];
+    const button = (index, label, callback) => this.createPauseButton(panel, 0, positions[index], label, callback, width - 64);
+    button(0, "ПРОДОЛЖИТЬ", () => this.closePause());
+    button(1, "ПЕРЕЗАПУСТИТЬ УРОВЕНЬ", () => this.restartLevel());
+    button(2, "ГРОМКОСТЬ SFX / МУЗЫКИ  −", () => this.soundFX?.setMasterVolume?.(Math.max(0.03, (this.soundFX.getMasterVolume?.() ?? 0.24) - 0.03)));
+    button(3, "ГРОМКОСТЬ SFX / МУЗЫКИ  +", () => this.soundFX?.setMasterVolume?.(Math.min(0.4, (this.soundFX.getMasterVolume?.() ?? 0.24) + 0.03)));
+    button(4, "ПОЛНЫЙ ЭКРАН", () => this.scale.toggleFullscreen());
+    button(5, "В ГЛАВНОЕ МЕНЮ", () => this.returnToMenu());
+    button(6, "ХИТБОКСЫ: F3", () => this.toggleHitboxDebug());
   }
 
   createPauseButton(parent, x, y, label, callback, width) {
