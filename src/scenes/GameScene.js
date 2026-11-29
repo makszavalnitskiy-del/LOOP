@@ -1,5 +1,6 @@
 import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
+import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
@@ -1483,10 +1484,20 @@ export class GameScene extends Phaser.Scene {
     const earnedStars = seconds <= par * 0.72 ? 3 : seconds <= par ? 2 : 1;
     const stars = { ...(cloud.stars ?? {}), ...(previous.stars ?? {}) };
     stars[this.level.id] = Math.max(Number(stars[this.level.id]) || 0, earnedStars);
-    const completedLevels = [...new Set([...(cloud.completedLevels ?? []), ...(previous.completedLevelsList ?? []), this.level.id])];
-    const completedLevelsList = [...new Set([...(previous.completedLevelsList ?? []), this.level.id])];
-    const attemptsByLevel = { ...(cloud.attemptsByLevel ?? {}) };
-    const totalTimeByLevel = { ...(cloud.totalTimeByLevel ?? {}) };
+    const completedLevels = [...new Set([
+      ...(cloud.completedLevels ?? []),
+      ...(previous.completedLevels ?? []),
+      ...(previous.completedLevelsList ?? []),
+      this.level.id
+    ])];
+    const completedLevelsList = [...new Set([
+      ...(cloud.completedLevels ?? []),
+      ...(previous.completedLevels ?? []),
+      ...(previous.completedLevelsList ?? []),
+      this.level.id
+    ])];
+    const attemptsByLevel = mergeNumericMapsMax(cloud.attemptsByLevel, previous.attemptsByLevel);
+    const totalTimeByLevel = mergeNumericMapsMax(cloud.totalTimeByLevel, previous.totalTimeByLevel);
     totalTimeByLevel[this.level.id] = Math.max(Number(totalTimeByLevel[this.level.id]) || 0, seconds);
     const totalTime = Object.values(bestTimes).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
     const currentRunTime = (Number(cloud.currentRunTime) || 0) + seconds;
