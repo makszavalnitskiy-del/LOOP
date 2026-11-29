@@ -36,9 +36,21 @@ export class SoundFX {
     this.onVisibilityChange = () => this.setFocusGain(document.hidden ? 0 : 1);
     this.onWindowBlur = () => this.setFocusGain(0);
     this.onWindowFocus = () => this.setFocusGain(document.hidden ? 0 : 1);
+    // Browsers create AudioContext in a suspended state until a user gesture.
+    // Retry on real input and remove the listeners only after audio is running.
+    this.unlockHandler = async () => {
+      if (await this.unlock()) {
+        window.removeEventListener("pointerdown", this.unlockHandler);
+        window.removeEventListener("keydown", this.unlockHandler);
+        window.removeEventListener("touchstart", this.unlockHandler);
+      }
+    };
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     window.addEventListener("blur", this.onWindowBlur);
     window.addEventListener("focus", this.onWindowFocus);
+    window.addEventListener("pointerdown", this.unlockHandler, { passive: true });
+    window.addEventListener("keydown", this.unlockHandler);
+    window.addEventListener("touchstart", this.unlockHandler, { passive: true });
   }
 
   readMutedPreference() {
@@ -379,6 +391,9 @@ export class SoundFX {
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     window.removeEventListener("blur", this.onWindowBlur);
     window.removeEventListener("focus", this.onWindowFocus);
+    window.removeEventListener("pointerdown", this.unlockHandler);
+    window.removeEventListener("keydown", this.unlockHandler);
+    window.removeEventListener("touchstart", this.unlockHandler);
     if (this.context && this.context.state !== "closed") this.context.close().catch(() => {});
     this.context = null;
     this.master = null;
