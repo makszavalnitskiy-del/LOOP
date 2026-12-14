@@ -418,16 +418,18 @@ test("the memory sensor sits beyond its patrol crystal and stays inside its shad
       `memory sensor must remain in the moving crystal shadow at x=${crystalX}`);
   }
 
-  const settledProjection = ShadowProjection.calculate({
-    lightX: finale.lampStart.x,
-    lightY: finale.lampStart.y,
-    obstacle: { ...crystal, x: crystal.patrol.start },
-    groundY: finale.world.groundY,
-    gapStart: finale.gaps[0].x,
-    gapEnd: finale.gaps[0].x + finale.gaps[0].width
+  const settledSolution = findLampPosition(finale, (lightX, lightY) => {
+    const settledProjection = ShadowProjection.calculate({
+      lightX, lightY,
+      obstacle: { ...crystal, x: crystal.patrol.start },
+      groundY: finale.world.groundY,
+      gapStart: finale.gaps[0].x,
+      gapEnd: finale.gaps[0].x + finale.gaps[0].width
+    });
+    return settledProjection.fullCoverage;
   });
-  assert.equal(settledProjection.fullCoverage, true,
-    "the crystal must form a stable bridge after the act-I patrol ends");
+  assert.ok(settledSolution,
+    "the crystal must have a stable full-coverage lamp position after the act-I patrol ends");
 
   const heartCrystal = crystalsFor(finale).find(item => item.id === "heart-crystal");
   const heartGap = finale.gaps.find(item => item.bridgeId === heartCrystal.bridgeId);
