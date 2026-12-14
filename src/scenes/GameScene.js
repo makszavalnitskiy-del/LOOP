@@ -8,7 +8,7 @@ import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldS
 const PROGRESS_KEY = "loop_progress_v1";
 const LEGACY_PROGRESS_KEYS = ["loop_progress", "loopProgress"];
 const COYOTE_TIME = 100;
-const JUMP_BUFFER_TIME = 100;
+const JUMP_BUFFER_TIME = 145;
 const PLAYER_SPEED = 250;
 const PLAYER_ACCELERATION = 1450;
 const PLAYER_DRAG = 1850;
@@ -77,6 +77,7 @@ export class GameScene extends Phaser.Scene {
     this.enteredBridges = new Set();
     this.crossedBridges = new Set();
     this.mobileInput = { left: false, right: false, jump: false };
+    this.jumpCutApplied = false;
   }
 
   create() {
@@ -545,6 +546,7 @@ export class GameScene extends Phaser.Scene {
       .setAlpha(encounter ? 0 : 1);
     this.pushiBaseScaleX = this.pushi.scaleX;
     this.pushiBaseScaleY = this.pushi.scaleY;
+    this.pushiTailGraphics = this.add.graphics().setDepth(19).setAlpha(encounter ? 0 : 1);
     this.pushiFeet = this.add.graphics().setDepth(21).setAlpha(encounter ? 0 : 1);
     if (encounter) {
       this.pushiPrison = this.add.graphics().setPosition(spawnX, spawnY).setDepth(22);
@@ -885,7 +887,10 @@ export class GameScene extends Phaser.Scene {
         if (action === "anchor") this.commandPushiAnchor();
         else {
           this.pointerOwners.set(pointer.id, action);
-          if (action === "jump") this.queueJump();
+          if (action === "jump") {
+            this.mobileInput.jump = true;
+            this.queueJump();
+          }
           this.refreshMobileInput();
         }
         graphic.setAlpha(1);
@@ -924,37 +929,97 @@ export class GameScene extends Phaser.Scene {
     const g = this.arzonLegs;
     g.clear();
     const phase = moving ? Math.sin(time / 88) : 0;
-    // Volumetric forearms and small palms give the flame spirit a readable humanoid silhouette.
+    const airborne = !grounded;
+    // Layered joints, tapered forearms and rim-lit boots turn the sprite into a readable 2.5D rig.
     for (const side of [-1, 1]) {
-      const armSwing = moving ? -phase * side * 4 : Math.sin(time / 420) * side;
-      const shoulder = { x: side * 17, y: -7 };
-      const elbow = { x: side * (23 + armSwing * 0.45), y: 5 + Math.abs(armSwing) * 0.2 };
-      const hand = { x: side * (25 + armSwing), y: 15 + Math.max(0, armSwing) * 0.35 };
-      g.lineStyle(7, 0x10356f, 0.98);
+      const swing = moving ? -phase * side * 5.2 : Math.sin(time / 430) * side * 1.2;
+      const shoulder = { x: side * 17, y: -8 + (airborne ? -2 : 0) };
+      const elbow = { x: side * (23 + swing * 0.4), y: 3 + Math.abs(swing) * 0.18 };
+      const wrist = { x: side * (26 + swing), y: 13 + Math.max(0, swing) * 0.25 };
+      g.lineStyle(11, 0x07152f, 0.92);
       g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
-      g.lineBetween(elbow.x, elbow.y, hand.x, hand.y);
-      g.lineStyle(2, 0x71eaff, 0.78);
-      g.lineBetween(shoulder.x - side * 1.5, shoulder.y, elbow.x - side * 1.5, elbow.y);
+      g.lineBetween(elbow.x, elbow.y, wrist.x, wrist.y);
+      g.lineStyle(7, 0x123d78, 1);
+      g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
+      g.lineStyle(4, 0x237eb6, 0.96);
+      g.lineBetween(elbow.x - side, elbow.y - 1, wrist.x - side, wrist.y - 1);
+      g.fillStyle(0x164b86, 1);
+      g.fillCircle(shoulder.x, shoulder.y, 6.2);
+      g.fillStyle(0x0a214d, 1);
+      g.fillCircle(elbow.x, elbow.y, 4.8);
       g.fillStyle(0x0b2555, 1);
-      g.fillCircle(hand.x, hand.y, 4.2);
-      g.fillStyle(0x8df5ff, 0.92);
-      g.fillCircle(hand.x - side, hand.y - 1.5, 1.6);
+      g.fillCircle(wrist.x, wrist.y, 4.8);
+      g.fillStyle(0x9af5ff, 0.9);
+      g.fillCircle(wrist.x - side * 1.2, wrist.y - 1.5, 1.7);
     }
     for (let index = 0; index < 2; index++) {
       const side = index === 0 ? -1 : 1;
-      const swing = phase * side * 6;
-      const lift = moving ? Math.max(0, Math.cos(time / 88) * side) * 4 : 0;
+      const swing = phase * side * 7;
+      const lift = moving ? Math.max(0, Math.cos(time / 88) * side) * 5 : 0;
       const footX = side * 8 + swing;
+      const legTop = 21 + (airborne ? -2 : 0);
       const legBottom = grounded ? 40 - lift : 34;
-      g.fillGradientStyle(0x102e67, 0x1d7bc0, 0x081b49, 0x164c91, 1);
-      g.fillRoundedRect(footX - 3.8, 22, 7.6, legBottom - 22, 3.5);
-      g.lineStyle(1.1, 0x8feaff, 0.72);
-      g.lineBetween(footX - 1.8, 25, footX - 1.8, legBottom - 2);
-      g.fillStyle(0x07132f, 0.95);
-      g.fillEllipse(footX + side * 2, legBottom + 2, 14, 7);
-      g.fillStyle(0x69eaff, 0.85);
-      g.fillEllipse(footX + side * 1.5, legBottom + 0.5, 7, 2.2);
+      g.fillStyle(0x06142f, 0.98);
+      g.fillRoundedRect(footX - 5.4, legTop - 1, 10.8, legBottom - legTop + 4, 4.5);
+      g.fillGradientStyle(0x123c78, 0x2587c1, 0x091c48, 0x174c91, 1);
+      g.fillRoundedRect(footX - 4, legTop, 8, legBottom - legTop, 3.5);
+      g.lineStyle(1.4, 0x9af1ff, 0.8);
+      g.lineBetween(footX - 1.8, legTop + 4, footX - 1.8, legBottom - 3);
+      g.fillStyle(0x07132f, 1);
+      g.fillEllipse(footX + side * 2, legBottom + 2, 15, 7.5);
+      g.fillStyle(0x69eaff, 0.9);
+      g.fillEllipse(footX + side * 1.5, legBottom + 0.3, 8, 2.5);
     }
+  }
+
+  drawArzonCore(time, moving) {
+    if (!this.playerVisual) return;
+    if (!this.arzonCoreDetail) {
+      this.arzonCoreDetail = this.add.graphics();
+      this.playerVisual.add(this.arzonCoreDetail);
+    }
+    const g = this.arzonCoreDetail;
+    g.clear();
+    const pulse = 1 + Math.sin(time / (moving ? 105 : 230)) * 0.08;
+    g.fillStyle(0x55eaff, 0.12);
+    g.fillCircle(0, -5, 10 * pulse);
+    g.fillStyle(0x0a2b59, 0.92);
+    g.fillCircle(0, -5, 5.4);
+    g.fillStyle(0x8cf5ff, 0.96);
+    g.fillCircle(0, -5, 3.1 * pulse);
+    g.fillStyle(0xffffff, 0.86);
+    g.fillCircle(-1.1, -6.2, 1.1);
+    g.lineStyle(1.2, 0x8feaff, 0.68);
+    g.lineBetween(-11, -15, -6, -12);
+    g.lineBetween(11, -15, 6, -12);
+  }
+
+  drawPushiTail(time, moving) {
+    if (!this.pushiTailGraphics) return;
+    const g = this.pushiTailGraphics;
+    g.clear();
+    const sway = Math.sin(time / (moving ? 82 : 210)) * (moving ? 5 : 3);
+    const points = [
+      { x: -13, y: 7 },
+      { x: -23, y: 4 + sway * 0.2 },
+      { x: -30, y: -5 + sway * 0.55 },
+      { x: -29 + sway, y: -17 + sway }
+    ];
+    g.lineStyle(9, 0x120e2c, 0.96);
+    for (let index = 0; index < points.length - 1; index++) {
+      g.lineBetween(points[index].x, points[index].y, points[index + 1].x, points[index + 1].y);
+    }
+    g.lineStyle(5, 0x4d2a82, 1);
+    for (let index = 0; index < points.length - 1; index++) {
+      g.lineBetween(points[index].x, points[index].y - 1, points[index + 1].x, points[index + 1].y - 1);
+    }
+    const tip = points[points.length - 1];
+    g.fillStyle(0xb77aff, 0.2);
+    g.fillCircle(tip.x, tip.y, 9);
+    g.lineStyle(2.5, 0xff9be8, 0.94);
+    g.strokeCircle(tip.x, tip.y, 5.4);
+    g.fillStyle(0xf6c0ff, 0.95);
+    g.fillCircle(tip.x, tip.y, 1.8);
   }
 
   drawPushiPaws(time, moving) {
@@ -966,11 +1031,15 @@ export class GameScene extends Phaser.Scene {
       const front = index >= 2;
       const side = index % 2 === 0 ? -1 : 1;
       const x = side * (front ? 11 : 9) + (moving ? stride * side * (front ? 1 : -1) : 0);
-      const y = 20 + (moving ? Math.max(0, Math.cos(time / 78 + index * Math.PI) * 2) : 0);
-      g.fillStyle(0x17102f, 0.98);
-      g.fillEllipse(x, y, 11, 6.5);
-      g.fillStyle(0xc58cff, 0.88);
-      g.fillEllipse(x + side, y - 1.5, 5, 2);
+      const y = 20 + (moving ? Math.max(0, Math.cos(time / 78 + index * Math.PI) * 2.6) : 0);
+      g.fillStyle(0x090817, 1);
+      g.fillEllipse(x, y + 1, 13, 7.5);
+      g.fillStyle(0x24143e, 1);
+      g.fillEllipse(x, y, 10.5, 6.2);
+      g.fillStyle(0x9f68d9, 0.92);
+      g.fillEllipse(x + side, y - 1.5, 5.5, 2.2);
+      g.fillStyle(0xf0baff, 0.92);
+      g.fillCircle(x + side * 3.5, y + 0.2, 0.9);
     }
   }
 
@@ -981,7 +1050,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   handlePointerUp(pointer) {
+    const releasedAction = this.pointerOwners.get(pointer.id);
     this.pointerOwners.delete(pointer.id);
+    if (releasedAction === "jump") {
+      this.mobileInput.jump = [...this.pointerOwners.values()].includes("jump");
+      if (!this.mobileInput.jump) this.cutJumpIfReleased();
+    }
     this.refreshMobileInput();
     if (this.lampDragPointerId === pointer.id) { this.lampDragPointerId = null; this.soundFX?.stopLampFeedback?.(); }
     for (const control of this.touchControls ?? []) {
@@ -995,6 +1069,7 @@ export class GameScene extends Phaser.Scene {
     this.mobileInput.left = false;
     this.mobileInput.right = false;
     this.mobileInput.jump = false;
+    this.cutJumpIfReleased();
     this.lampDragPointerId = null;
     this.soundFX?.stopLampFeedback?.();
     for (const control of this.touchControls ?? []) control.graphic.setAlpha(0.82);
@@ -1049,9 +1124,14 @@ export class GameScene extends Phaser.Scene {
     });
     this.keyboardJumpHandler = event => {
       if ([32, 38, 87].includes(event.keyCode)) this.queueJump();
+      if ([32, 38, 87].includes(event.keyCode)) this.jumpCutApplied = false;
       if (event.keyCode === Phaser.Input.Keyboard.KeyCodes.E) this.commandPushiAnchor();
     };
     this.input.keyboard.on("keydown", this.keyboardJumpHandler);
+    this.keyboardJumpReleaseHandler = event => {
+      if ([32, 38, 87].includes(event.keyCode)) this.cutJumpIfReleased();
+    };
+    this.input.keyboard.on("keyup", this.keyboardJumpReleaseHandler);
     this.keyboardPauseHandler = event => { if (event.key === "Escape") { event.preventDefault(); this.togglePause(); } };
     this.input.keyboard.on("keydown", this.keyboardPauseHandler);
     this.keyboardDebugHandler = event => {
@@ -1062,6 +1142,15 @@ export class GameScene extends Phaser.Scene {
 
   queueJump() {
     this.jumpBufferUntil = this.time.now + JUMP_BUFFER_TIME;
+    this.jumpCutApplied = false;
+  }
+
+  cutJumpIfReleased() {
+    const body = this.player?.body;
+    if (!body || this.jumpCutApplied || body.velocity.y >= -140) return false;
+    body.setVelocityY(body.velocity.y * 0.52);
+    this.jumpCutApplied = true;
+    return true;
   }
 
   createHitboxDebug() {
@@ -1486,14 +1575,21 @@ export class GameScene extends Phaser.Scene {
     body.setMaxVelocity(PLAYER_SPEED, 950);
 
     const grounded = body.blocked.down || body.touching.down;
-    if (grounded) this.coyoteUntil = time + COYOTE_TIME;
+    if (grounded) {
+      this.coyoteUntil = time + COYOTE_TIME;
+      this.jumpCutApplied = false;
+    }
     if (this.jumpBufferUntil >= time && time <= this.coyoteUntil) {
       body.setVelocityY(-JUMP_SPEED);
       this.jumpBufferUntil = 0;
       this.coyoteUntil = 0;
+      this.jumpCutApplied = false;
       this.wasGrounded = false;
       this.soundFX?.playJump?.();
     }
+    const jumpHeld = Boolean(this.keys?.jumpW.isDown || this.keys?.jumpUp.isDown ||
+      this.keys?.jumpSpace.isDown || this.mobileInput.jump);
+    if (!jumpHeld) this.cutJumpIfReleased();
   }
 
   updateBridgeProgress() {
@@ -1544,6 +1640,7 @@ export class GameScene extends Phaser.Scene {
       ? (moving ? speedRatio * 3 : Math.sin(time / 310) * 0.5)
       : Phaser.Math.Clamp(speedRatio * 4, -6, 6);
     this.drawArzonLegs(time, grounded, moving);
+    this.drawArzonCore(time, moving);
     this.arzonAura.setPosition(this.player.x, this.player.y - 4);
     const shadowHeight = Math.max(0, this.worldGroundY - this.player.y);
     const shadowScale = Phaser.Math.Clamp(1 - shadowHeight / 240, 0.38, 1);
@@ -1572,7 +1669,9 @@ export class GameScene extends Phaser.Scene {
       const pulse = companionMoving ? 0 : Math.sin(time / 300) * 0.012;
       this.pushi.setScale(this.pushiBaseScaleX * (1 + pulse), this.pushiBaseScaleY * (1 - pulse));
       this.pushi.angle = companionMoving ? Math.sin(time / 95) * 3.2 : 0;
+      this.drawPushiTail(time, companionMoving);
       this.drawPushiPaws(time, companionMoving);
+      this.pushiTailGraphics.setPosition(this.pushi.x, this.pushi.y);
       this.pushiFeet.setPosition(this.pushi.x, this.pushi.y);
       this.pushiAura.setPosition(this.pushi.x, this.pushi.y - 5);
       const pushiSupported = this.hasGroundSupport(this.pushi.x);
@@ -1994,9 +2093,12 @@ export class GameScene extends Phaser.Scene {
     for (const [event, handler] of this.cleanupHandlers) this.input.off(event, handler, this);
     this.cleanupHandlers.length = 0;
     if (this.input.keyboard && this.keyboardJumpHandler) this.input.keyboard.off("keydown", this.keyboardJumpHandler);
+    if (this.input.keyboard && this.keyboardJumpReleaseHandler) this.input.keyboard.off("keyup", this.keyboardJumpReleaseHandler);
     if (this.input.keyboard && this.keyboardPauseHandler) this.input.keyboard.off("keydown", this.keyboardPauseHandler);
     if (this.input.keyboard && this.keyboardDebugHandler) this.input.keyboard.off("keydown", this.keyboardDebugHandler);
     this.pushiFeet?.destroy();
+    this.pushiTailGraphics?.destroy();
+    this.arzonCoreDetail?.destroy();
     this.pushiResonanceBeam?.destroy();
     this.scale.off("resize", this.handleResize, this);
     this.hitboxDebug?.destroy();
