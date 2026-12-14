@@ -670,5 +670,16 @@ test("no level starts with a bridge already formed before the player acts", () =
       if (projection.fullCoverage) alreadySolved.push(`level ${level.id}/${gap.id}`);
     }
   }
-  assert.deepEqual(alreadySolved, [], `Bridges already complete at spawn: ${alreadySolved.join(", ")}`);
+  const suggestions = [];
+  for (const level of LEVELS) {
+    for (const gap of level.gaps) {
+      const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
+      const candidate = findLampPosition(level, (x, y) => {
+        const projection = ShadowProjection.calculate({ lightX: x, lightY: y, obstacle: crystal, groundY: level.world.groundY, gapStart: gap.x, gapEnd: gap.x + gap.width });
+        return !projection.fullCoverage && projection.coverage > 0.05;
+      }, 2);
+      if (candidate) suggestions.push(`level ${level.id}/${gap.id} -> (${candidate.x}, ${candidate.y})`);
+    }
+  }
+  assert.deepEqual(alreadySolved, [], `Bridges already complete at spawn: ${alreadySolved.join(", ")}. Partial-shadow candidate starts: ${suggestions.join("; ")}`);
 });
