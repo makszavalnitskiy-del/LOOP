@@ -36,6 +36,7 @@ export class GameScene extends Phaser.Scene {
     this.pushiAnchorBridge = null;
     this.pushiAnchorCooldownUntil = 0;
     this.pushiCommandTarget = null;
+    this.pushiRelaySensorId = null;
     this.platforms = [];
     this.obstacles = [];
     this.bridges = [];
@@ -680,6 +681,25 @@ export class GameScene extends Phaser.Scene {
       this.showCompanionMessage(t("companion.cooldown", this.language));
       return false;
     }
+    const relay = (this.sensorObjects ?? []).find(sensor =>
+      sensor.data.requiresCompanion && !sensor.activated && !sensor.challengeComplete
+    );
+    if (relay) {
+      if (this.pushiRelaySensorId === relay.data.id) {
+        this.pushiRelaySensorId = null;
+        this.pushiCommandTarget = null;
+        this.showCompanionMessage(t("companion.recalled", this.language));
+        return true;
+      }
+      this.pushiRelaySensorId = relay.data.id;
+      this.pushiCommandTarget = new Phaser.Math.Vector2(
+        relay.data.x + relay.data.width / 2,
+        relay.data.y + relay.data.height / 2
+      );
+      this.soundFX?.playBridgeLock?.();
+      this.showCompanionMessage(t("companion.relayCommand", this.language));
+      return true;
+    }
     const chosen = findPushiAnchorTarget(this.bridges, this.obstacles, this.player.x);
     if (!chosen || !anchorShadowBridge(chosen, now, PUSHI_ANCHOR_DURATION_MS)) {
       this.showCompanionMessage(t("companion.needBridge", this.language));
@@ -1305,7 +1325,14 @@ export class GameScene extends Phaser.Scene {
     for (const sensor of this.sensorObjects ?? []) {
       if (sensor.activated && !sensor.data.holdToMaintain) continue;
       const sensorRect = { x: sensor.data.x, y: sensor.data.y, width: sensor.data.width, height: sensor.data.height };
-      const covered = this.bridges.some(item => {
+      const relayAtSensor = sensor.data.requiresCompanion &&
+        this.pushiRelaySensorId === sensor.data.id && this.pushiDiscovered && this.pushi &&
+        Phaser.Math.Distance.Between(
+          this.pushi.x, this.pushi.y,
+          sensor.data.x + sensor.data.width / 2,
+          sensor.data.y + sensor.data.height / 2
+        ) < 34;
+      const covered = sensor.data.requiresCompanion ? Boolean(relayAtSensor) : this.bridges.some(item => {
         if (sensor.data.crystalId && item.obstacleId !== sensor.data.crystalId) return false;
         return ShadowProjection.intersectsRect(item.shadow?.polygon ?? [], sensorRect);
       });
@@ -1345,6 +1372,11 @@ export class GameScene extends Phaser.Scene {
 
       if (progress >= 1) {
         sensor.activated = true;
+        if (sensor.data.requiresCompanion && this.pushiRelaySensorId === sensor.data.id) {
+          this.pushiRelaySensorId = null;
+          this.pushiCommandTarget = null;
+          this.showCompanionMessage(t("companion.relayComplete", this.language));
+        }
         sensor.visual.setFillStyle(0x76ffd7, 0.85);
         sensor.ring.setStrokeStyle(2, 0x76ffd7, 0.9);
         const target = this.obstacles.find(item => item.data.id === sensor.data.targetObstacleId);
@@ -1755,7 +1787,7 @@ export class GameScene extends Phaser.Scene {
         const centerX = this.pushiAnchorBridge.gap.x + this.pushiAnchorBridge.gap.width / 2;
         this.pushiResonanceBeam?.lineStyle(2.5, 0xcaa7ff, 0.55 + Math.sin(time / 120) * 0.16);
         this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, centerX, this.worldGroundY - 4);
-      } else {
+      } else if (!this.pushiRelaySensorId) {
         this.pushiAnchorBridge = null;
         this.pushiCommandTarget = null;
       }
