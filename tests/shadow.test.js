@@ -652,6 +652,7 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
 });
 
 
+// Aggregate every spawn-state failure so one CI run audits the complete level set.
 test("no level starts with a bridge already formed before the player acts", () => {
   const alreadySolved = [];
   for (const level of LEVELS) {
