@@ -301,7 +301,13 @@ export class GameScene extends Phaser.Scene {
       rune.lineBetween(x - 7, y, x + 7, y);
       rune.lineBetween(x, y - 7, x, y + 7);
       this.tweens.add({ targets: glow, alpha: { from: 0.06, to: 0.22 }, scale: { from: 0.88, to: 1.18 }, duration: 1450, yoyo: true, repeat: -1 });
-      return { x, y, glow, ring, core, rune, activated: this.checkpointX === x, index };
+      const activated = this.checkpointX === x;
+      if (activated) {
+        glow.setFillStyle(0x58eaff, 0.24);
+        ring.setStrokeStyle(3, 0x8df4ff, 1);
+        core.setFillStyle(0xeaffff, 1);
+      }
+      return { x, y, glow, ring, core, rune, activated, index };
     });
     this.checkpointToast = this.add.text(this.scale.width / 2, 84, this.language === "ru" ? "ТОЧКА СОХРАНЕНИЯ" : "CHECKPOINT REACHED", {
       fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "900",
