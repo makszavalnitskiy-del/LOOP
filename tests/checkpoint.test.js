@@ -26,7 +26,7 @@ test("checkpoint activates only when grounded and inside its radius", () => {
   const checkpoints = [{ x: 600 }, { x: 1050 }];
   assert.equal(findReachedCheckpoint(checkpoints, 600, false), null);
   assert.equal(findReachedCheckpoint(checkpoints, 560, true, null, 30), null);
-  assert.equal(findReachedCheckpoint(checkpoints, 575, true, null, 30), null);
+  assert.equal(findReachedCheckpoint(checkpoints, 575, true, null, 30).x, 600);
   assert.equal(findReachedCheckpoint(checkpoints, 600, true).x, 600);
 });
 
