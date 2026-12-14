@@ -653,6 +653,7 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
 
 
 test("no level starts with a bridge already formed before the player acts", () => {
+  const alreadySolved = [];
   for (const level of LEVELS) {
     for (const gap of level.gaps) {
       const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
@@ -665,8 +666,8 @@ test("no level starts with a bridge already formed before the player acts", () =
         gapStart: gap.x,
         gapEnd: gap.x + gap.width
       });
-      assert.equal(projection.fullCoverage, false,
-        `level ${level.id}, ${gap.id}: bridge is already complete at spawn; player input must be required`);
+      if (projection.fullCoverage) alreadySolved.push(`level ${level.id}/${gap.id}`);
     }
   }
+  assert.deepEqual(alreadySolved, [], `Bridges already complete at spawn: ${alreadySolved.join(", ")}`);
 });
