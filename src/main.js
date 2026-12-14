@@ -88,28 +88,30 @@ function createGame(soundFX) {
   game.registry.set("soundFX", soundFX);
 
   const pausedSceneKeys = new Set();
+  const pauseActiveScenes = () => {
+    for (const scene of game.scene.getScenes(true)) {
+      const key = scene?.sys?.settings?.key;
+      if (!key || pausedSceneKeys.has(key)) continue;
+      pausedSceneKeys.add(key);
+      game.scene.pause(key);
+    }
+  };
+  const resumePlatformPausedScenes = () => {
+    for (const key of pausedSceneKeys) game.scene.resume(key);
+    pausedSceneKeys.clear();
+  };
   YandexSDK.setAudioHandlers(
     () => soundFX.setFocusGain(0),
     () => soundFX.setFocusGain(document.hidden ? 0 : 1)
   );
-  YandexSDK.setLifecycleHandlers(
-    () => {
-      for (const scene of game.scene.getScenes(true)) {
-        const key = scene?.sys?.settings?.key;
-        if (!key || pausedSceneKeys.has(key)) continue;
-        pausedSceneKeys.add(key);
-        game.scene.pause(key);
-      }
-    },
-    () => {
-      for (const key of pausedSceneKeys) game.scene.resume(key);
-      pausedSceneKeys.clear();
-    }
-  );
+  YandexSDK.setLifecycleHandlers(pauseActiveScenes, resumePlatformPausedScenes);
 
   game.events.once("ready", () => {
     updateLoadingProgress(1);
     setLoadingLabel("МИР ГОТОВ");
+    // The platform may pause the game for its launch ad before Phaser has
+    // finished booting. Re-apply the pause after the first scenes are active.
+    if (YandexSDK.platformPaused) pauseActiveScenes();
   });
   window.addEventListener("error", event => {
     if (event.error) console.error("[LOOP] Runtime error:", event.error);
