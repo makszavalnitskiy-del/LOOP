@@ -47,8 +47,10 @@ test("shadow sensors do not begin pre-charged at the default lamp position", () 
     }
     let placement = null;
     if (solution) {
-      outer: for (let y = 250; y <= level.world.groundY - sensor.height; y += 4) {
-        for (let x = 0; x <= level.world.width - sensor.width; x += 4) {
+      outer: for (let y = level.world.groundY - sensor.height - 20; y >= 300; y -= 4) {
+        const minX = gap ? gap.x : 0;
+        const maxX = gap ? gap.x + gap.width - sensor.width : level.world.width - sensor.width;
+        for (let x = minX; x <= maxX; x += 4) {
           const rect = { ...sensor, x, y };
           if (crystalsFor(level).some(crystal =>
             x < crystal.x + crystal.width && x + sensor.width > crystal.x &&
