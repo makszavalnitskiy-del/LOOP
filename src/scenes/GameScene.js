@@ -4,6 +4,7 @@ import { getHudLayout, getPauseButtonPositions } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { getJumpReleaseVelocity } from "../mechanics/MovementFeel.js";
+import { getCompanionMotion } from "../mechanics/CompanionMotion.js";
 import { findReachedCheckpoint, resolveCheckpointX } from "../mechanics/Checkpoint.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
@@ -1121,12 +1122,14 @@ export class GameScene extends Phaser.Scene {
     if (!this.pushiFeet) return;
     const g = this.pushiFeet;
     g.clear();
-    const stride = moving ? Math.sin(time / 78) * 4 : 0;
+    const stride = getCompanionMotion(time, moving).pawStride * 4;
     for (let index = 0; index < 4; index++) {
       const front = index >= 2;
       const side = index % 2 === 0 ? -1 : 1;
-      const x = side * (front ? 11 : 9) + (moving ? stride * side * (front ? 1 : -1) : 0);
-      const y = 20 + (moving ? Math.max(0, Math.cos(time / 78 + index * Math.PI) * 2.6) : 0);
+      const gaitOffset = index < 2 ? Math.PI : 0;
+      const gaitLift = moving ? Math.max(0, Math.sin(time / 78 + gaitOffset + (side < 0 ? Math.PI : 0))) * 3.2 : 0;
+      const x = side * (front ? 11 : 9) + stride * side * (front ? 1 : -1);
+      const y = 20 + gaitLift;
       g.fillStyle(0x090817, 1);
       g.fillEllipse(x, y + 1, 13, 7.5);
       g.fillStyle(0x24143e, 1);
@@ -1772,13 +1775,16 @@ export class GameScene extends Phaser.Scene {
       const targetX = this.pushiCommandTarget?.x ?? this.player.x - this.facing * 64;
       const targetY = this.pushiCommandTarget?.y ?? this.player.y + (grounded ? 21 : 24);
       this.pushiTarget.set(targetX, targetY);
-      this.pushi.x = Phaser.Math.Linear(this.pushi.x, this.pushiTarget.x, 0.11);
-      this.pushi.y = Phaser.Math.Linear(this.pushi.y, this.pushiTarget.y, 0.14);
-      this.pushi.flipX = this.pushiTarget.x < this.pushi.x;
       const companionMoving = Math.abs(this.pushiTarget.x - this.pushi.x) > 3;
-      const pulse = companionMoving ? 0 : Math.sin(time / 300) * 0.012;
-      this.pushi.setScale(this.pushiBaseScaleX * (1 + pulse), this.pushiBaseScaleY * (1 - pulse));
-      this.pushi.angle = companionMoving ? Math.sin(time / 95) * 3.2 : 0;
+      const companionMotion = getCompanionMotion(time, companionMoving);
+      this.pushi.x = Phaser.Math.Linear(this.pushi.x, this.pushiTarget.x, 0.11);
+      this.pushi.y = Phaser.Math.Linear(this.pushi.y, this.pushiTarget.y - companionMotion.hop, 0.14);
+      this.pushi.flipX = this.pushiTarget.x < this.pushi.x;
+      this.pushi.setScale(
+        this.pushiBaseScaleX * companionMotion.scaleX,
+        this.pushiBaseScaleY * companionMotion.scaleY
+      );
+      this.pushi.angle = companionMotion.tilt;
       this.drawPushiTail(time, companionMoving);
       this.drawPushiPaws(time, companionMoving);
       this.pushiTailGraphics.setPosition(this.pushi.x, this.pushi.y);
