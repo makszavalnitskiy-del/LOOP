@@ -266,7 +266,7 @@ LEVELS.push(
     objective: "ЗАРЯДИ ЗАМОК И СОБЕРИ ДВА МОСТА",
     gaps: [{ x: 360, width: 220 }, { x: 900, width: 285 }],
     movingGapIndexes: [1], parTimeSec: 92,
-    sensors: [{ id: "storm-lock", type: "shadow-sensor", x: 1018, y: 416, width: 46, height: 48, requiredHold: 950, targetObstacleId: "storm-gate", crystalId: "crystal-2", color: 0xff8fcf }],
+    sensors: [{ id: "storm-lock", type: "shadow-sensor", x: 1018, y: 416, width: 46, height: 48, requiredHold: 1200, targetObstacleId: "storm-gate", crystalId: "crystal-2", color: 0xff8fcf }],
     extraObstacles: [{ id: "storm-gate", type: "barrier", x: 1450, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "storm-lock" }]
   }),
   createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Перестрой свет между двумя независимыми мостами.", lore: "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.", objective: "СОБЕРИ ЦЕПОЧКУ ТЕНЕЙ", gaps: [{ x: 385, width: 255 }, { x: 950, width: 300 }], movingGapIndexes: [1], parTimeSec: 95 }),
@@ -280,8 +280,8 @@ LEVELS.push(
     gaps: [{ x: 420, width: 270 }, { x: 1010, width: 320 }],
     movingGapIndexes: [1], parTimeSec: 108,
     sensors: [
-      { id: "echo-lock-1", type: "shadow-sensor", x: 535, y: 416, width: 48, height: 48, requiredHold: 850, targetObstacleId: "echo-gate-1", crystalId: "crystal-1", color: 0x79eaff },
-      { id: "echo-lock-2", type: "shadow-sensor", x: 1146, y: 416, width: 48, height: 48, requiredHold: 1050, targetObstacleId: "echo-gate-2", crystalId: "crystal-2", color: 0xc18cff }
+      { id: "echo-lock-1", type: "shadow-sensor", x: 535, y: 416, width: 48, height: 48, requiredHold: 1050, targetObstacleId: "echo-gate-1", crystalId: "crystal-1", color: 0x79eaff },
+      { id: "echo-lock-2", type: "shadow-sensor", x: 1146, y: 416, width: 48, height: 48, requiredHold: 1150, targetObstacleId: "echo-gate-2", crystalId: "crystal-2", color: 0xc18cff }
     ],
     extraObstacles: [
       { id: "echo-gate-1", type: "barrier", x: 820, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "echo-lock-1" },
