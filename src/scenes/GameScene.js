@@ -79,6 +79,10 @@ export class GameScene extends Phaser.Scene {
     this.crossedBridges = new Set();
     this.mobileInput = { left: false, right: false, jump: false };
     this.jumpCutApplied = false;
+    const requestedCheckpoint = Number(data.checkpointX);
+    this.checkpointX = Number.isFinite(requestedCheckpoint) && requestedCheckpoint > 0 && requestedCheckpoint < this.level.world.width
+      ? requestedCheckpoint : null;
+    this.checkpointActivated = false;
   }
 
   create() {
@@ -100,6 +104,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, world.width, world.height);
     this.createBackdrop();
     this.createWorldGeometry();
+    this.createCheckpoints();
     this.createWorldDecoration();
     this.createObstacles();
     this.createSensors();
@@ -282,6 +287,45 @@ export class GameScene extends Phaser.Scene {
       fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900",
       color: "#7386c7"
     }).setScrollFactor(0).setDepth(40);
+  }
+
+  createCheckpoints() {
+    const platforms = this.level.platforms ?? [];
+    this.checkpoints = platforms.slice(1, -1).map((platform, index) => {
+      const x = platform.x + platform.width / 2;
+      const y = this.worldGroundY - 5;
+      const glow = this.add.circle(x, y, 22, 0x8c79ff, 0.1).setDepth(5);
+      const ring = this.add.circle(x, y, 13, 0x15142f, 0.92).setStrokeStyle(2, 0x9b8cff, 0.72).setDepth(6);
+      const core = this.add.circle(x, y, 4, 0x8ceeff, 0.9).setDepth(7);
+      const rune = this.add.graphics().setDepth(6);
+      rune.lineStyle(1.2, 0xd5caff, 0.7);
+      rune.lineBetween(x - 7, y, x + 7, y);
+      rune.lineBetween(x, y - 7, x, y + 7);
+      this.tweens.add({ targets: glow, alpha: { from: 0.06, to: 0.22 }, scale: { from: 0.88, to: 1.18 }, duration: 1450, yoyo: true, repeat: -1 });
+      return { x, y, glow, ring, core, rune, activated: this.checkpointX === x, index };
+    });
+    this.checkpointToast = this.add.text(this.scale.width / 2, 84, this.language === "ru" ? "ТОЧКА СОХРАНЕНИЯ" : "CHECKPOINT REACHED", {
+      fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "900",
+      color: "#b9f5ff", stroke: "#08091b", strokeThickness: 4,
+      letterSpacing: 2, align: "center"
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(70).setAlpha(0);
+  }
+
+  updateCheckpoints() {
+    if (!this.checkpoints?.length || !this.player?.body) return;
+    const body = this.player.body;
+    if (!(body.blocked.down || body.touching.down)) return;
+    const reached = this.checkpoints.find(item => !item.activated && Math.abs(this.player.x - item.x) <= 30);
+    if (!reached) return;
+    reached.activated = true;
+    this.checkpointX = reached.x;
+    reached.glow.setFillStyle(0x58eaff, 0.24);
+    reached.ring.setStrokeStyle(3, 0x8df4ff, 1);
+    reached.core.setFillStyle(0xeaffff, 1);
+    this.soundFX?.playCrystal?.();
+    this.checkpointToast?.setAlpha(1).setText(this.language === "ru" ? "ТОЧКА СОХРАНЕНИЯ" : "CHECKPOINT REACHED");
+    this.tweens.killTweensOf(this.checkpointToast);
+    this.tweens.add({ targets: this.checkpointToast, alpha: 0, delay: 1250, duration: 450 });
   }
 
   createWorldGeometry() {
@@ -496,7 +540,8 @@ export class GameScene extends Phaser.Scene {
 
   createPlayer() {
     const start = this.level.playerStart;
-    this.player = this.physics.add.sprite(start.x, start.y, "arzon");
+    const spawnX = this.checkpointX ?? start.x;
+    this.player = this.physics.add.sprite(spawnX, start.y, "arzon");
     this.player.setVisible(false);
     this.player.setSize(PLAYER_WIDTH, PLAYER_HEIGHT);
     // Align the invisible physics capsule with Arzon's visible feet.
@@ -506,16 +551,16 @@ export class GameScene extends Phaser.Scene {
     this.player.setMaxVelocity(PLAYER_SPEED, 900);
     this.player.setDragX(PLAYER_DRAG);
     this.player.setBounce(0);
-    this.playerVisual = this.add.container(start.x, start.y).setDepth(20);
+    this.playerVisual = this.add.container(spawnX, start.y).setDepth(20);
     this.arzon = this.add.image(0, 0, "arzon").setDisplaySize(61.3, 92);
     this.arzonBaseScaleX = this.arzon.scaleX;
     this.arzonBaseScaleY = this.arzon.scaleY;
     this.playerVisual.add(this.arzon);
     this.arzonLegs = this.add.graphics();
     this.playerVisual.add(this.arzonLegs);
-    this.arzonGroundRim = this.add.ellipse(start.x, this.worldGroundY + 1, 38, 9, 0x3bcfff, 0.12).setDepth(17);
-    this.arzonShadow = this.add.ellipse(start.x, this.worldGroundY + 4, 34, 6, 0x02040e, 0.62).setDepth(18);
-    this.arzonAura = this.add.circle(start.x, start.y, 29, 0x53eaff, 0.075).setDepth(19);
+    this.arzonGroundRim = this.add.ellipse(spawnX, this.worldGroundY + 1, 38, 9, 0x3bcfff, 0.12).setDepth(17);
+    this.arzonShadow = this.add.ellipse(spawnX, this.worldGroundY + 4, 34, 6, 0x02040e, 0.62).setDepth(18);
+    this.arzonAura = this.add.circle(spawnX, start.y, 29, 0x53eaff, 0.075).setDepth(19);
     this.landingDustGraphics = this.add.graphics().setDepth(19);
     this.landingDust = [];
     this.playerVisual.setScale(1);
@@ -1545,6 +1590,7 @@ export class GameScene extends Phaser.Scene {
     this.updateAllBridges();
     this.updateSensors(safeDelta);
     this.updatePlayerMovement(time);
+    this.updateCheckpoints();
     this.updateBridgeProgress();
     this.updateShadowStatus();
     this.updateFinalAct();
@@ -1793,7 +1839,8 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(650, () => particles.destroy());
     this.time.delayedCall(850, () => {
       if (this.scene.isActive()) this.scene.restart({
-        levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs
+        levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
+        checkpointX: this.checkpointX
       });
     });
   }
