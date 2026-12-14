@@ -28,34 +28,47 @@ test("shadow sensors do not begin pre-charged at the default lamp position", () 
       }
     }
   }
-  const suggestions = LEVELS.filter(level => (level.sensors ?? []).some(sensor => !sensor.requiresCompanion))
-    .map(level => {
-      const candidate = (() => {
-        for (let y = level.lampBounds.minY; y <= level.lampBounds.maxY; y += 2) {
-          for (let x = level.lampBounds.minX; x <= level.lampBounds.maxX; x += 2) {
-            const sensorCovered = (level.sensors ?? []).filter(sensor => !sensor.requiresCompanion).some(sensor =>
-              crystalsFor(level).some(crystal => {
-                const projection = ShadowProjection.calculate({
-                  lightX: x, lightY: y, obstacle: crystal, groundY: level.world.groundY,
-                  gapStart: 0, gapEnd: level.world.width
-                });
-                return ShadowProjection.intersectsRect(projection.polygon, sensor);
-              })
-            );
-            const bridgeSolved = level.gaps.some(gap => {
-              const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
-              return ShadowProjection.calculate({
-                lightX: x, lightY: y, obstacle: crystal, groundY: level.world.groundY,
-                gapStart: gap.x, gapEnd: gap.x + gap.width
-              }).fullCoverage;
+  const suggestions = LEVELS.flatMap(level => (level.sensors ?? []).filter(sensor => !sensor.requiresCompanion).map(sensor => {
+    const source = sensor.crystalId
+      ? crystalsFor(level).find(crystal => crystal.id === sensor.crystalId)
+      : crystalsFor(level)[0];
+    const gap = level.gaps.find(item => item.bridgeId === source?.bridgeId);
+    let solution = null;
+    if (source && gap) {
+      outer: for (let y = level.lampBounds.minY; y <= level.lampBounds.maxY; y += 4) {
+        for (let x = level.lampBounds.minX; x <= level.lampBounds.maxX; x += 4) {
+          const projection = ShadowProjection.calculate({
+            lightX: x, lightY: y, obstacle: source, groundY: level.world.groundY,
+            gapStart: gap.x, gapEnd: gap.x + gap.width
+          });
+          if (projection.fullCoverage) { solution = projection; break outer; }
+        }
+      }
+    }
+    let placement = null;
+    if (solution) {
+      outer: for (let y = 250; y <= level.world.groundY - sensor.height; y += 4) {
+        for (let x = 0; x <= level.world.width - sensor.width; x += 4) {
+          const rect = { ...sensor, x, y };
+          if (crystalsFor(level).some(crystal =>
+            x < crystal.x + crystal.width && x + sensor.width > crystal.x &&
+            y < crystal.y + crystal.height && y + sensor.height > crystal.y)) continue;
+          const initialCovered = crystalsFor(level).some(crystal => {
+            const initial = ShadowProjection.calculate({
+              lightX: level.lampStart.x, lightY: level.lampStart.y, obstacle: crystal,
+              groundY: level.world.groundY, gapStart: 0, gapEnd: level.world.width
             });
-            if (!sensorCovered && !bridgeSolved) return { x, y };
+            return ShadowProjection.intersectsRect(initial.polygon, rect);
+          });
+          if (initialCovered) continue;
+          if (ShadowProjection.intersectsRect(solution.polygon, rect)) {
+            placement = { x, y }; break outer;
           }
         }
-        return null;
-      })();
-      return `level ${level.id}: ${candidate ? `(${candidate.x}, ${candidate.y})` : "no candidate"}`;
-    });
+      }
+    }
+    return `level ${level.id}/${sensor.id}: ${placement ? `(${placement.x}, ${placement.y})` : "no placement"}`;
+  }));
   assert.deepEqual(precharged, [],
     `Sensors already receive shadow at spawn and can open gates without player input: ${precharged.join(", ")}. Safe lamp positions: ${suggestions.join("; ")} `);
 });
