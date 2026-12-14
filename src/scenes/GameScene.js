@@ -3,6 +3,7 @@ import { getLevelTranslation, t } from "../i18n/translations.js";
 import { getHudLayout, getPauseButtonPositions } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
+import { getJumpReleaseVelocity } from "../mechanics/MovementFeel.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
@@ -1147,8 +1148,10 @@ export class GameScene extends Phaser.Scene {
 
   cutJumpIfReleased() {
     const body = this.player?.body;
-    if (!body || this.jumpCutApplied || body.velocity.y >= -140) return false;
-    body.setVelocityY(body.velocity.y * 0.52);
+    if (!body) return false;
+    const result = getJumpReleaseVelocity(body.velocity.y, this.jumpCutApplied);
+    if (!result.cut) return false;
+    body.setVelocityY(result.velocityY);
     this.jumpCutApplied = true;
     return true;
   }
