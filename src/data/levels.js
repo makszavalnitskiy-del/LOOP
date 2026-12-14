@@ -28,7 +28,7 @@ export const LEVELS = [
     }],
     sensors: [],
     lampBounds: { minX: 70, maxX: 360, minY: 100, maxY: 330 },
-    lampStart: { x: 140, y: 200 }, playerStart: { x: 100, y: 450 },
+    lampStart: { x: 180, y: 200 }, playerStart: { x: 100, y: 450 },
     portal: { x: 1450, y: 430, width: 56, height: 66 },
     texts: {
       intro: "ПРОБУЖДЕНИЕ", objective: "СОЕДИНИ ТЕНЬЮ ДВА БЕРЕГА",

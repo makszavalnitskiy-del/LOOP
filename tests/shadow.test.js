@@ -29,6 +29,34 @@ function crystalForGap(level, gapIndex) {
   return crystalsFor(level).find(item => item.bridgeId === gap.bridgeId) ?? null;
 }
 
+test("level one does not build its bridge automatically at the starting lamp position", () => {
+  const level = getLevelById(1);
+  const crystal = crystalForGap(level, 0);
+  const gap = level.gaps[0];
+  const initial = ShadowProjection.calculate({
+    lightX: level.lampStart.x,
+    lightY: level.lampStart.y,
+    obstacle: crystal,
+    groundY: level.world.groundY,
+    gapStart: gap.x,
+    gapEnd: gap.x + gap.width
+  });
+  assert.equal(initial.fullCoverage, false, "the tutorial bridge must not be active before the player moves the lamp");
+  assert.ok(initial.coverage > 0, "the initial shadow should remain visible as a partial clue");
+
+  const hint = level.hintPosition ?? level.hintSteps?.find(step => step.action === "build-bridge" && step.gapId === gap.id);
+  assert.ok(hint, "level one must provide a solvable lamp hint");
+  const solved = ShadowProjection.calculate({
+    lightX: hint.x,
+    lightY: hint.y,
+    obstacle: crystal,
+    groundY: level.world.groundY,
+    gapStart: gap.x,
+    gapEnd: gap.x + gap.width
+  });
+  assert.equal(solved.fullCoverage, true, "the guided position must complete the bridge");
+});
+
 function findLampPosition(level, predicate, step = 5) {
   for (let y = level.lampBounds.minY; y <= level.lampBounds.maxY; y += step) {
     for (let x = level.lampBounds.minX; x <= level.lampBounds.maxX; x += step) {
