@@ -1009,19 +1009,35 @@ export class GameScene extends Phaser.Scene {
       const side = index === 0 ? -1 : 1;
       const swing = phase * side * 7;
       const lift = moving ? Math.max(0, Math.cos(time / 88) * side) * 5 : 0;
-      const footX = side * 8 + swing;
-      const legTop = 21 + (airborne ? -2 : 0);
-      const legBottom = grounded ? 40 - lift : 34;
-      g.fillStyle(0x06142f, 0.98);
-      g.fillRoundedRect(footX - 5.4, legTop - 1, 10.8, legBottom - legTop + 4, 4.5);
-      g.fillGradientStyle(0x123c78, 0x2587c1, 0x091c48, 0x174c91, 1);
-      g.fillRoundedRect(footX - 4, legTop, 8, legBottom - legTop, 3.5);
-      g.lineStyle(1.4, 0x9af1ff, 0.8);
-      g.lineBetween(footX - 1.8, legTop + 4, footX - 1.8, legBottom - 3);
-      g.fillStyle(0x07132f, 1);
-      g.fillEllipse(footX + side * 2, legBottom + 2, 15, 7.5);
-      g.fillStyle(0x69eaff, 0.9);
-      g.fillEllipse(footX + side * 1.5, legBottom + 0.3, 8, 2.5);
+      const hip = { x: side * 8, y: 20 + (airborne ? -2 : 0) };
+      const knee = { x: side * 8 + swing * 0.55, y: 31 - lift * 0.35 };
+      const ankle = { x: side * 8 + swing, y: (grounded ? 40 : 34) - lift };
+      // Separate thigh and shin volumes with dark contact edges and cool rim light.
+      g.lineStyle(12, 0x050d27, 1);
+      g.lineBetween(hip.x, hip.y, knee.x, knee.y);
+      g.lineStyle(8.5, 0x123b77, 1);
+      g.lineBetween(hip.x - 1, hip.y, knee.x - 1, knee.y);
+      g.lineStyle(10, 0x050d27, 1);
+      g.lineBetween(knee.x, knee.y, ankle.x, ankle.y);
+      g.lineStyle(6.5, 0x1c5794, 1);
+      g.lineBetween(knee.x - 1.1, knee.y, ankle.x - 1.1, ankle.y);
+      g.fillStyle(0x07152f, 1);
+      g.fillCircle(knee.x, knee.y, 5.2);
+      g.fillGradientStyle(0x55c9f4, 0x1c5794, 0x0b1c45, 0x245e9a, 1);
+      g.fillCircle(knee.x - 0.7, knee.y - 0.8, 3.4);
+      g.fillStyle(0x9af5ff, 0.88);
+      g.fillCircle(knee.x - 1.6, knee.y - 2, 1.2);
+      // Sculpted boot: raised ankle cuff, rounded toe and a luminous sole.
+      g.fillStyle(0x050d27, 1);
+      g.fillRoundedRect(ankle.x - 5.5, ankle.y - 3, 11, 10, 3.2);
+      g.fillGradientStyle(0x2d83bd, 0x15508d, 0x071735, 0x1c4c83, 1);
+      g.fillRoundedRect(ankle.x - 4, ankle.y - 2, 9, 7.5, 2.8);
+      g.fillGradientStyle(0x1a477e, 0x0a1c42, 0x030a20, 0x16416f, 1);
+      g.fillRoundedRect(ankle.x - 4, ankle.y + 3, 15, 6, 3);
+      g.lineStyle(1.3, 0x8ceeff, 0.82);
+      g.lineBetween(ankle.x - 2.2, ankle.y - 1, ankle.x - 2.2, ankle.y + 3);
+      g.fillStyle(0x68eaff, 0.92);
+      g.fillRoundedRect(ankle.x - 2, ankle.y + 7, 11, 1.7, 0.8);
     }
   }
 
