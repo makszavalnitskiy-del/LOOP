@@ -401,7 +401,7 @@ const INITIAL_LAMP_POSITIONS = {
   3: { x: 80, y: 100 },
   4: { x: 65, y: 95 },
   5: { x: 70, y: 85 },
-  6: { x: 245, y: 105 },
+  6: { x: 95, y: 113 },
   7: { x: 171, y: 82 },
   8: { x: 119, y: 82 },
   9: { x: 133, y: 82 },
@@ -411,7 +411,7 @@ const INITIAL_LAMP_POSITIONS = {
   13: { x: 91, y: 82 },
   14: { x: 93, y: 82 },
   17: { x: 57, y: 82 },
-  20: { x: 83, y: 82 }
+  20: { x: 183, y: 84 }
 };
 for (const level of LEVELS) {
   const openingPosition = INITIAL_LAMP_POSITIONS[level.id];
