@@ -393,6 +393,31 @@ finalLevel.sensors = [
 ];
 finalLevel.lampBounds = { minX: 65, maxX: 1150, minY: 82, maxY: 330 };
 finalLevel.lampStart = { x: 145, y: 175 };
+
+// Keep every level's opening puzzle interactive: the first bridge is only
+// partially illuminated at spawn, while the generated hints retain a valid
+// full-coverage solution for each gap.
+const INITIAL_LAMP_POSITIONS = {
+  3: { x: 80, y: 100 },
+  4: { x: 65, y: 95 },
+  5: { x: 70, y: 85 },
+  6: { x: 245, y: 105 },
+  7: { x: 171, y: 82 },
+  8: { x: 119, y: 82 },
+  9: { x: 133, y: 82 },
+  10: { x: 91, y: 82 },
+  11: { x: 111, y: 82 },
+  12: { x: 87, y: 82 },
+  13: { x: 91, y: 82 },
+  14: { x: 93, y: 82 },
+  17: { x: 57, y: 82 },
+  20: { x: 83, y: 82 }
+};
+for (const level of LEVELS) {
+  const openingPosition = INITIAL_LAMP_POSITIONS[level.id];
+  if (openingPosition) level.lampStart = { ...openingPosition };
+}
+
 finalLevel.playerStart = { x: 90, y: 450 };
 finalLevel.portal = { x: 1900, y: 424, width: 64, height: 76 };
 finalLevel.texts = {
