@@ -587,6 +587,8 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = true;
     this.player.setVelocity(0, 0);
     this.pushi.setAlpha(1).setScale(this.pushiBaseScaleX * 0.55, this.pushiBaseScaleY * 0.55);
+    this.pushiFeet?.setAlpha(1);
+    this.pushiTailGraphics?.setAlpha(1);
     this.pushiPrison?.setAlpha(0.82);
     this.pushiAura.setAlpha(0.25).setScale(0.6);
     this.pushiShadow.setAlpha(0.7);
