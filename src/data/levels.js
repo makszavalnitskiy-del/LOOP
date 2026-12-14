@@ -281,7 +281,7 @@ LEVELS.push(
     movingGapIndexes: [1], parTimeSec: 108,
     sensors: [
       { id: "echo-lock-1", type: "shadow-sensor", x: 535, y: 416, width: 48, height: 48, requiredHold: 1050, targetObstacleId: "echo-gate-1", crystalId: "crystal-1", color: 0x79eaff },
-      { id: "echo-lock-2", type: "shadow-sensor", x: 1146, y: 416, width: 48, height: 48, requiredHold: 1150, targetObstacleId: "echo-gate-2", crystalId: "crystal-2", color: 0xc18cff }
+      { id: "echo-lock-2", type: "companion-sensor", x: 1146, y: 416, width: 48, height: 48, requiredHold: 1500, targetObstacleId: "echo-gate-2", requiresCompanion: true, color: 0xc18cff }
     ],
     extraObstacles: [
       { id: "echo-gate-1", type: "barrier", x: 820, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "echo-lock-1" },
