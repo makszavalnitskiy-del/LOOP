@@ -901,12 +901,18 @@ export class GameScene extends Phaser.Scene {
     if (pendingSensor) {
       const step = steps.find(item => item.action === "charge-sensor" && item.sensorId === pendingSensor.data.id);
       if (step) {
-        const crystalId = step.crystalId ?? pendingSensor.data.crystalId;
-        const crystal = this.obstacles.find(item => item.data.id === crystalId);
-        this.applyGuidedHint(step, crystal);
-        message = pendingSensor.data.requiresJump
-          ? t("game.hint.sensorJump", this.language)
-          : t("game.hint.sensorWait", this.language);
+        if (pendingSensor.data.requiresCompanion) {
+          message = this.pushiRelaySensorId === pendingSensor.data.id
+            ? t("game.hint.pushiCharging", this.language)
+            : t("game.hint.pushiRelay", this.language);
+        } else {
+          const crystalId = step.crystalId ?? pendingSensor.data.crystalId;
+          const crystal = this.obstacles.find(item => item.data.id === crystalId);
+          this.applyGuidedHint(step, crystal);
+          message = pendingSensor.data.requiresJump
+            ? t("game.hint.sensorJump", this.language)
+            : t("game.hint.sensorWait", this.language);
+        }
       }
     }
 
