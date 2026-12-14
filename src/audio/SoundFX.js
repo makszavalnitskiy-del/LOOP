@@ -1,5 +1,5 @@
 // Procedural, game-wide Web Audio engine. The AudioContext survives scene changes.
-// A single evolving score: no short repeating bar or looping audio file.
+// A long, evolving 16-step score loops only after completing the full progression.
 export const AMBIENT_SCORE = Object.freeze([
   { notes: [55, 82.41, 110, 164.81], melody: 440, filter: 610 },
   { notes: [65.41, 98, 130.81, 196], melody: 392, filter: 690 },
@@ -19,6 +19,23 @@ export const AMBIENT_SCORE = Object.freeze([
   { notes: [43.65, 65.41, 87.31, 130.81], melody: 392, filter: 500 }
 ]);
 
+export const AMBIENT_CHAPTER_SETTINGS = Object.freeze([
+  { notes: [110, 164.81, 220, 329.63], filter: 720, pulse: 0.012, rate: 0.035, modulation: 0.006 },
+  { notes: [98, 146.83, 196, 293.66], filter: 620, pulse: 0.016, rate: 0.045, modulation: 0.009 },
+  { notes: [82.41, 123.47, 164.81, 246.94], filter: 540, pulse: 0.02, rate: 0.055, modulation: 0.012 },
+  { notes: [65.41, 98, 130.81, 196], filter: 480, pulse: 0.024, rate: 0.065, modulation: 0.015 }
+]);
+
+export function getAmbientChapterIndex(levelIndex = 0) {
+  const level = Math.floor(Number(levelIndex) || 0);
+  return Math.max(0, Math.min(AMBIENT_CHAPTER_SETTINGS.length - 1, Math.floor(level / 5)));
+}
+
+export function getNextAmbientScoreIndex(index = 0) {
+  const current = Number.isFinite(Number(index)) ? Math.floor(Number(index)) : 0;
+  return ((current + 1) % AMBIENT_SCORE.length + AMBIENT_SCORE.length) % AMBIENT_SCORE.length;
+}
+
 export class SoundFX {
   constructor() {
     this.context = null;
@@ -28,7 +45,7 @@ export class SoundFX {
     this.ambientSequenceTimer = null;
     this.muted = this.readMutedPreference();
     this.destroyed = false;
-    this.levelIndex = 0;
+    this.chapterIndex = 0;
     this.lampVoice = null;
     this.lastStepAt = 0;
     this.focusGain = 1;
@@ -116,16 +133,12 @@ export class SoundFX {
   }
 
   setLevelAtmosphere(levelIndex = 0) {
-    this.levelIndex = Math.max(0, Math.min(2, Math.floor(Number(levelIndex) || 0)));
+    this.chapterIndex = getAmbientChapterIndex(levelIndex);
     if (!this.context || this.context.state !== "running") return;
     this.startAmbient();
     if (!this.ambient) return;
     const now = this.context.currentTime;
-    const settings = [
-      { notes: [110, 164.81, 220, 329.63], filter: 720, pulse: 0.012, rate: 0.035 },
-      { notes: [98, 146.83, 196, 293.66], filter: 620, pulse: 0.016, rate: 0.045 },
-      { notes: [82.41, 123.47, 164.81, 246.94], filter: 540, pulse: 0.02, rate: 0.055 }
-    ][this.levelIndex];
+    const settings = AMBIENT_CHAPTER_SETTINGS[this.chapterIndex];
     // The four sine oscillators feed this gain node directly. Keeping it at
     // 0.0001 (the old value) made the entire ambient score effectively silent.
     this.ambient.input.gain.setTargetAtTime(0.11, now, 2.8);
@@ -135,7 +148,7 @@ export class SoundFX {
     this.ambient.filter.frequency.setTargetAtTime(settings.filter, now, 2.2);
     this.ambient.lfo.frequency.setTargetAtTime(settings.rate, now, 1.6);
     this.ambient.lfoGain.gain.setTargetAtTime(settings.pulse, now, 1.8);
-    this.ambient.pulseGain.gain.setTargetAtTime(this.levelIndex === 2 ? 0.025 : 0.006, now, 1.5);
+    this.ambient.pulseGain.gain.setTargetAtTime(settings.modulation, now, 1.5);
   }
 
   startAmbient() {
@@ -178,7 +191,7 @@ export class SoundFX {
     const now = context.currentTime;
     output.gain.setTargetAtTime(0.34, now, 3.2);
     this.ambient = { input, filter, output, lfo, lfoGain, oscillators, pulseOsc, pulseGain };
-    this.setLevelAtmosphere(this.levelIndex);
+    this.setLevelAtmosphere(this.chapterIndex * 5);
     this.scheduleAmbientScoreStep();
   }
 
@@ -203,14 +216,12 @@ export class SoundFX {
         delay: 1.1
       });
     }
-    this.ambientSequenceIndex += 1;
-    if (this.ambientSequenceIndex < AMBIENT_SCORE.length) {
-      const pause = 8800 + (this.ambientSequenceIndex % 3) * 1100;
-      this.ambientSequenceTimer = setTimeout(() => {
-        this.ambientSequenceTimer = null;
-        this.scheduleAmbientScoreStep();
-      }, pause);
-    }
+    this.ambientSequenceIndex = getNextAmbientScoreIndex(this.ambientSequenceIndex);
+    const pause = 8800 + (this.ambientSequenceIndex % 3) * 1100;
+    this.ambientSequenceTimer = setTimeout(() => {
+      this.ambientSequenceTimer = null;
+      this.scheduleAmbientScoreStep();
+    }, pause);
   }
 
   stopAmbient() {
