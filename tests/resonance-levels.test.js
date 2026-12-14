@@ -24,13 +24,22 @@ test("level 18 has two independent sensor-and-gate objectives", () => {
   assert.equal(item.sensors.length, 2);
   assert.equal(item.obstacles.filter(obstacle => obstacle.type === "barrier" && obstacle.sensorId).length, 2);
   for (const sensor of item.sensors) {
-    const crystal = item.obstacles.find(obstacle => obstacle.id === sensor.crystalId);
+    const crystal = sensor.crystalId
+      ? item.obstacles.find(obstacle => obstacle.id === sensor.crystalId)
+      : null;
     const gate = item.obstacles.find(obstacle => obstacle.id === sensor.targetObstacleId);
-    assert.ok(crystal, `missing crystal for ${sensor.id}`);
+    if (sensor.requiresCompanion) {
+      assert.equal(sensor.type, "companion-sensor");
+      assert.equal(sensor.crystalId, undefined);
+    } else {
+      assert.ok(crystal, `missing crystal for ${sensor.id}`);
+    }
     assert.ok(gate, `missing gate for ${sensor.id}`);
     assert.equal(gate.sensorId, sensor.id);
     assert.ok(item.hintSteps.some(step => step.action === "charge-sensor" && step.sensorId === sensor.id));
   }
+  assert.equal(item.sensors[1].requiresCompanion, true);
+  assert.equal(item.sensors[1].requiredHold, 1500);
 });
 
 test("resonance sensors and gates stay inside their level worlds", () => {
