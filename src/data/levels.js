@@ -113,7 +113,7 @@ export const LEVELS = [
       { id: "bridge-crystal", type: "crystal", x: 310, y: 345, width: 150, height: 70, color: 0x77eaff, movable: false, patrol: null, bridgeId: "bridge-1" },
       { id: "laser-barrier", type: "barrier", x: 1050, y: 390, width: 24, height: 210, color: 0xff4fd8, movable: false, patrol: null, sensorId: "sensor-lock" }
     ],
-    sensors: [{ id: "sensor-lock", type: "shadow-sensor", x: 340, y: 365, width: 58, height: 58, requiredHold: 1200, targetObstacleId: "laser-barrier", color: 0x9d83ff }],
+    sensors: [{ id: "sensor-lock", type: "shadow-sensor", x: 636, y: 398, width: 58, height: 58, requiredHold: 1200, targetObstacleId: "laser-barrier", color: 0x9d83ff }],
     lampBounds: { minX: 65, maxX: 390, minY: 95, maxY: 330 },
     lampStart: { x: 135, y: 185 }, playerStart: { x: 90, y: 450 },
     portal: { x: 1740, y: 430, width: 56, height: 66 },
@@ -164,7 +164,7 @@ export const LEVELS = [
       { id: "crystal-patrol", type: "crystal", x: 700, y: 310, width: 220, height: 76, color: 0xd08cff, movable: true, patrol: { axis: "x", min: 680, max: 760, speed: 92, start: 700, direction: 1 }, bridgeId: "bridge-2" },
       { id: "final-laser", type: "barrier", x: 1510, y: 390, width: 26, height: 210, color: 0xff4fd8, movable: false, patrol: null, sensorId: "final-sensor" }
     ],
-    sensors: [{ id: "final-sensor", type: "shadow-sensor", x: 450, y: 360, width: 64, height: 64, requiredHold: 1500, targetObstacleId: "final-laser", color: 0x9d83ff }],
+    sensors: [{ id: "final-sensor", type: "shadow-sensor", x: 288, y: 406, width: 64, height: 64, requiredHold: 1500, targetObstacleId: "final-laser", color: 0x9d83ff }],
     lampBounds: { minX: 95, maxX: 335, minY: 105, maxY: 270 },
     lampStart: { x: 155, y: 165 }, playerStart: { x: 90, y: 450 },
     portal: { x: 2440, y: 430, width: 56, height: 66 },
@@ -266,7 +266,7 @@ LEVELS.push(
     objective: "ЗАРЯДИ ЗАМОК И СОБЕРИ ДВА МОСТА",
     gaps: [{ x: 360, width: 220 }, { x: 900, width: 285 }],
     movingGapIndexes: [1], parTimeSec: 92,
-    sensors: [{ id: "storm-lock", type: "shadow-sensor", x: 1018, y: 416, width: 46, height: 48, requiredHold: 1200, targetObstacleId: "storm-gate", crystalId: "crystal-2", color: 0xff8fcf }],
+    sensors: [{ id: "storm-lock", type: "shadow-sensor", x: 900, y: 428, width: 46, height: 48, requiredHold: 1200, targetObstacleId: "storm-gate", crystalId: "crystal-2", color: 0xff8fcf }],
     extraObstacles: [{ id: "storm-gate", type: "barrier", x: 1450, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "storm-lock" }]
   }),
   createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Перестрой свет между двумя независимыми мостами.", lore: "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.", objective: "СОБЕРИ ЦЕПОЧКУ ТЕНЕЙ", gaps: [{ x: 385, width: 255 }, { x: 950, width: 300 }], movingGapIndexes: [1], parTimeSec: 95 }),
@@ -280,7 +280,7 @@ LEVELS.push(
     gaps: [{ x: 420, width: 270 }, { x: 1010, width: 320 }],
     movingGapIndexes: [1], parTimeSec: 108,
     sensors: [
-      { id: "echo-lock-1", type: "shadow-sensor", x: 535, y: 416, width: 48, height: 48, requiredHold: 1050, targetObstacleId: "echo-gate-1", crystalId: "crystal-1", color: 0x79eaff },
+      { id: "echo-lock-1", type: "shadow-sensor", x: 324, y: 390, width: 48, height: 48, requiredHold: 1050, targetObstacleId: "echo-gate-1", crystalId: "crystal-1", color: 0x79eaff },
       { id: "echo-lock-2", type: "companion-sensor", x: 1146, y: 416, width: 48, height: 48, requiredHold: 1500, targetObstacleId: "echo-gate-2", requiresCompanion: true, color: 0xc18cff }
     ],
     extraObstacles: [
@@ -385,9 +385,9 @@ finalLevel.obstacles = [
     movable: false, patrol: null, sensorId: "heart-sensor" }
 ];
 finalLevel.sensors = [
-  { id: "memory-sensor", phase: 1, type: "shadow-sensor", x: 460, y: 420, width: 60, height: 48,
+  { id: "memory-sensor", phase: 1, type: "shadow-sensor", x: 596, y: 428, width: 60, height: 48,
     requiredHold: 1250, targetObstacleId: "memory-barrier", crystalId: "memory-crystal", color: 0x9d83ff },
-  { id: "heart-sensor", phase: 3, type: "shadow-sensor", x: 1210, y: 370, width: 82, height: 58,
+  { id: "heart-sensor", phase: 3, type: "shadow-sensor", x: 840, y: 402, width: 82, height: 58,
     requiredHold: 1150, targetObstacleId: "heart-barrier", crystalId: "heart-crystal", color: 0xffd28a,
     holdToMaintain: true, requiresJump: true, jumpXMin: 1510, jumpXMax: 1730 }
 ];

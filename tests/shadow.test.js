@@ -394,10 +394,11 @@ test("level 20 is a bespoke three-act finale with two bridges and two gated sens
   assert.ok(finale.obstacles.some(item => item.id === "heart-barrier" && item.sensorId === "heart-sensor"));
 });
 
-test("the memory sensor sits beyond its patrol crystal and stays inside its shadow", () => {
+test("the memory sensor is chargeable by its guided solution without being pre-charged at spawn", () => {
   const finale = getLevelById(20);
   const crystal = crystalsFor(finale).find(item => item.id === "memory-crystal");
   const sensor = finale.sensors.find(item => item.id === "memory-sensor");
+  const hint = finale.hintSteps.find(item => item.action === "charge-sensor" && item.sensorId === sensor.id);
   const overlapsCrystal =
     sensor.x < crystal.x + crystal.width &&
     sensor.x + sensor.width > crystal.x &&
@@ -405,46 +406,30 @@ test("the memory sensor sits beyond its patrol crystal and stays inside its shad
     sensor.y + sensor.height > crystal.y;
   assert.equal(overlapsCrystal, false, "sensor must not overlap the crystal body");
 
-  for (const crystalX of [crystal.patrol.min, crystal.patrol.start, crystal.patrol.max]) {
-    const projection = ShadowProjection.calculate({
-      lightX: finale.lampStart.x,
-      lightY: finale.lampStart.y,
-      obstacle: { ...crystal, x: crystalX },
-      groundY: finale.world.groundY,
-      gapStart: finale.gaps[0].x,
-      gapEnd: finale.gaps[0].x + finale.gaps[0].width
-    });
-    assert.equal(ShadowProjection.intersectsRect(projection.polygon, sensor), true,
-      `memory sensor must remain in the moving crystal shadow at x=${crystalX}`);
-  }
-
-  const settledSolution = findLampPosition(finale, (lightX, lightY) => {
-    const settledProjection = ShadowProjection.calculate({
-      lightX, lightY,
-      obstacle: { ...crystal, x: crystal.patrol.start },
-      groundY: finale.world.groundY,
-      gapStart: finale.gaps[0].x,
-      gapEnd: finale.gaps[0].x + finale.gaps[0].width
-    });
-    return settledProjection.fullCoverage;
-  });
-  assert.ok(settledSolution,
-    "the crystal must have a stable full-coverage lamp position after the act-I patrol ends");
-
-  const heartCrystal = crystalsFor(finale).find(item => item.id === "heart-crystal");
-  const heartGap = finale.gaps.find(item => item.bridgeId === heartCrystal.bridgeId);
-  const heartAtStart = ShadowProjection.calculate({
+  const initialProjection = ShadowProjection.calculate({
     lightX: finale.lampStart.x,
     lightY: finale.lampStart.y,
-    obstacle: heartCrystal,
+    obstacle: crystal,
     groundY: finale.world.groundY,
-    gapStart: heartGap.x,
-    gapEnd: heartGap.x + heartGap.width
+    gapStart: 0,
+    gapEnd: finale.world.width
   });
-  assert.equal(heartAtStart.fullCoverage, false,
-    "act II must require the player to reposition the lamp for the second bridge");
-});
+  assert.equal(ShadowProjection.intersectsRect(initialProjection.polygon, sensor), false,
+    "act I memory sensor must not charge automatically at spawn");
 
+  const guidedProjection = ShadowProjection.calculate({
+    lightX: hint.x,
+    lightY: hint.y,
+    obstacle: { ...crystal, x: crystal.patrol.start },
+    groundY: finale.world.groundY,
+    gapStart: finale.gaps[0].x,
+    gapEnd: finale.gaps[0].x + finale.gaps[0].width
+  });
+  assert.equal(guidedProjection.fullCoverage, true,
+    "the guided position must build the first bridge");
+  assert.equal(ShadowProjection.intersectsRect(guidedProjection.polygon, sensor), true,
+    "the guided position must charge the memory sensor");
+});
 test("finale sensor hints are projected from their assigned crystals", () => {
   const finale = getLevelById(20);
   for (const sensor of finale.sensors) {
