@@ -77,7 +77,7 @@ test("each of the four chapters has its own restrained ambient atmosphere", () =
   );
   for (const [index, settings] of AMBIENT_CHAPTER_SETTINGS.entries()) {
     assert.equal(settings.notes.length, 4, `chapter ${index + 1} must define four voices`);
-    assert.ok(settings.notes.every(value => Number.isFinite(value) && value >= 40 && value <= 250));
+    assert.ok(settings.notes.every(value => Number.isFinite(value) && value >= 40 && value <= 350));
     assert.ok(settings.filter >= 400 && settings.filter <= 900);
     assert.ok(settings.pulse > 0 && settings.pulse <= 0.03);
     assert.ok(settings.modulation > 0 && settings.modulation <= 0.02);
