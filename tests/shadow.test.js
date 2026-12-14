@@ -652,7 +652,7 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
 });
 
 
-// Aggregate every spawn-state failure and candidate lamp adjustment for all levels.
+// Audit all level spawn states and print candidate partial-shadow positions.
 test("no level starts with a bridge already formed before the player acts", () => {
   const alreadySolved = [];
   for (const level of LEVELS) {
