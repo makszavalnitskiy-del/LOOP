@@ -650,3 +650,23 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
     }
   }
 });
+
+
+test("no level starts with a bridge already formed before the player acts", () => {
+  for (const level of LEVELS) {
+    for (const gap of level.gaps) {
+      const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
+      assert.ok(crystal, `level ${level.id}: missing crystal for ${gap.id}`);
+      const projection = ShadowProjection.calculate({
+        lightX: level.lampStart.x,
+        lightY: level.lampStart.y,
+        obstacle: crystal,
+        groundY: level.world.groundY,
+        gapStart: gap.x,
+        gapEnd: gap.x + gap.width
+      });
+      assert.equal(projection.fullCoverage, false,
+        `level ${level.id}, ${gap.id}: bridge is already complete at spawn; player input must be required`);
+    }
+  }
+});
