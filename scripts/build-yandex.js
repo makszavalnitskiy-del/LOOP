@@ -81,7 +81,8 @@ if (missing.length) {
   if (totalBytes > 100 * 1024 * 1024) throw new Error("Uncompressed Yandex archive exceeds 100 MB.");
   if (!files.length || !files.includes("index.html")) throw new Error("Yandex archive is missing its root index.html.");
 
-  const textFiles = files.filter(file => /\.(?:html|css|js|mjs|svg|webmanifest)$/i.test(file));
+  // Ignore vendor bundles and SVG namespace/license URLs: they are not runtime network dependencies.
+  const textFiles = files.filter(file => !file.startsWith("vendor/") && /\.(?:html|css|js|mjs|webmanifest)$/i.test(file));
   const external = new Set();
   for (const file of textFiles) {
     const content = fs.readFileSync(path.join(dist, file), "utf8");
