@@ -418,16 +418,18 @@ test("the memory sensor sits beyond its patrol crystal and stays inside its shad
       `memory sensor must remain in the moving crystal shadow at x=${crystalX}`);
   }
 
-  const settledProjection = ShadowProjection.calculate({
-    lightX: finale.lampStart.x,
-    lightY: finale.lampStart.y,
-    obstacle: { ...crystal, x: crystal.patrol.start },
-    groundY: finale.world.groundY,
-    gapStart: finale.gaps[0].x,
-    gapEnd: finale.gaps[0].x + finale.gaps[0].width
+  const settledSolution = findLampPosition(finale, (lightX, lightY) => {
+    const settledProjection = ShadowProjection.calculate({
+      lightX, lightY,
+      obstacle: { ...crystal, x: crystal.patrol.start },
+      groundY: finale.world.groundY,
+      gapStart: finale.gaps[0].x,
+      gapEnd: finale.gaps[0].x + finale.gaps[0].width
+    });
+    return settledProjection.fullCoverage;
   });
-  assert.equal(settledProjection.fullCoverage, true,
-    "the crystal must form a stable bridge after the act-I patrol ends");
+  assert.ok(settledSolution,
+    "the crystal must have a stable full-coverage lamp position after the act-I patrol ends");
 
   const heartCrystal = crystalsFor(finale).find(item => item.id === "heart-crystal");
   const heartGap = finale.gaps.find(item => item.bridgeId === heartCrystal.bridgeId);
@@ -649,4 +651,37 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
         `level ${id}: missing ${language} gameplay prompts`);
     }
   }
+});
+
+
+// Audit all level spawn states and print candidate partial-shadow positions.
+test("no level starts with a bridge already formed before the player acts", () => {
+  const alreadySolved = [];
+  for (const level of LEVELS) {
+    for (const gap of level.gaps) {
+      const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
+      assert.ok(crystal, `level ${level.id}: missing crystal for ${gap.id}`);
+      const projection = ShadowProjection.calculate({
+        lightX: level.lampStart.x,
+        lightY: level.lampStart.y,
+        obstacle: crystal,
+        groundY: level.world.groundY,
+        gapStart: gap.x,
+        gapEnd: gap.x + gap.width
+      });
+      if (projection.fullCoverage) alreadySolved.push(`level ${level.id}/${gap.id}`);
+    }
+  }
+  const suggestions = [];
+  for (const level of LEVELS) {
+    for (const gap of level.gaps) {
+      const crystal = crystalsFor(level).find(item => item.bridgeId === gap.bridgeId);
+      const candidate = findLampPosition(level, (x, y) => {
+        const projection = ShadowProjection.calculate({ lightX: x, lightY: y, obstacle: crystal, groundY: level.world.groundY, gapStart: gap.x, gapEnd: gap.x + gap.width });
+        return !projection.fullCoverage && projection.coverage > 0.05;
+      }, 2);
+      if (candidate) suggestions.push(`level ${level.id}/${gap.id} -> (${candidate.x}, ${candidate.y})`);
+    }
+  }
+  assert.deepEqual(alreadySolved, [], `Bridges already complete at spawn: ${alreadySolved.join(", ")}. Partial-shadow candidate starts: ${suggestions.join("; ")}`);
 });
