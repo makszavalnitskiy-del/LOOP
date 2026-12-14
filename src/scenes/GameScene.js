@@ -4,6 +4,7 @@ import { getHudLayout, getPauseButtonPositions } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
 import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { getJumpReleaseVelocity } from "../mechanics/MovementFeel.js";
+import { findReachedCheckpoint, resolveCheckpointX } from "../mechanics/Checkpoint.js";
 import { anchorShadowBridge, findPushiAnchorTarget, resolveBridgeShadow, shouldShowPushiRescue, PUSHI_ANCHOR_COOLDOWN_MS, PUSHI_ANCHOR_DURATION_MS } from "../mechanics/companion/ShadowAnchor.js";
 
 const PROGRESS_KEY = "loop_progress_v1";
@@ -79,9 +80,7 @@ export class GameScene extends Phaser.Scene {
     this.crossedBridges = new Set();
     this.mobileInput = { left: false, right: false, jump: false };
     this.jumpCutApplied = false;
-    const requestedCheckpoint = Number(data.checkpointX);
-    this.checkpointX = Number.isFinite(requestedCheckpoint) && requestedCheckpoint > 0 && requestedCheckpoint < this.level.world.width
-      ? requestedCheckpoint : null;
+    this.checkpointX = resolveCheckpointX(this.level, data.checkpointX);
     this.checkpointActivated = false;
   }
 
@@ -315,7 +314,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.checkpoints?.length || !this.player?.body) return;
     const body = this.player.body;
     if (!(body.blocked.down || body.touching.down)) return;
-    const reached = this.checkpoints.find(item => !item.activated && Math.abs(this.player.x - item.x) <= 30);
+    const reached = findReachedCheckpoint(this.checkpoints, this.player.x, true, this.checkpointX, 30);
     if (!reached) return;
     reached.activated = true;
     this.checkpointX = reached.x;
