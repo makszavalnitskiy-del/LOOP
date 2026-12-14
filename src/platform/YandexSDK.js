@@ -73,7 +73,7 @@ export function mergeProgress(localData = {}, cloudData = {}) {
   };
 }
 
-class YandexSDKManager {
+export class YandexSDKManager {
   constructor() {
     this.sdk = null;
     this.player = null;
@@ -86,6 +86,11 @@ class YandexSDKManager {
     this.gameplayActive = false;
     this.audioPauseHandler = null;
     this.audioResumeHandler = null;
+    this.lifecyclePauseHandler = null;
+    this.lifecycleResumeHandler = null;
+    this.platformPaused = false;
+    this.platformEventsBound = false;
+    this.platformEventUnsubscribers = [];
     this.progress = {};
   }
 
@@ -96,6 +101,7 @@ class YandexSDKManager {
       if (host?.YaGames?.init) {
         this.sdk = await withTimeout(host.YaGames.init(), 4500, "Yandex Games SDK initialization timed out");
         this.mock = false;
+        this.bindPlatformEvents();
         try { this.player = await withTimeout(this.sdk.getPlayer({ scopes: false }), 3000, "Yandex player initialization timed out"); } catch { this.player = null; }
         this.leaderboards = this.sdk.leaderboards ?? null;
       }
@@ -112,16 +118,67 @@ class YandexSDKManager {
     return this;
   }
 
+  bindPlatformEvents() {
+    if (this.platformEventsBound || typeof this.sdk?.on !== "function") return false;
+    this.platformEventsBound = true;
+    const subscribe = (eventName, handler) => {
+      const unsubscribe = this.sdk.on(eventName, handler);
+      if (typeof unsubscribe === "function") {
+        this.platformEventUnsubscribers.push(unsubscribe);
+      } else if (typeof this.sdk.off === "function") {
+        this.platformEventUnsubscribers.push(() => this.sdk?.off?.(eventName, handler));
+      }
+    };
+    subscribe("game_api_pause", () => this.pauseForPlatform());
+    subscribe("game_api_resume", () => this.resumeFromPlatform());
+    return true;
+  }
+
+  pauseForPlatform() {
+    if (this.platformPaused) return false;
+    this.platformPaused = true;
+    this.audioPauseHandler?.();
+    this.lifecyclePauseHandler?.();
+    return true;
+  }
+
+  resumeFromPlatform() {
+    if (!this.platformPaused) return false;
+    this.platformPaused = false;
+    this.audioResumeHandler?.();
+    this.lifecycleResumeHandler?.();
+    return true;
+  }
+
+  setAudioHandlers(pause, resume) {
+    this.audioPauseHandler = typeof pause === "function" ? pause : null;
+    this.audioResumeHandler = typeof resume === "function" ? resume : null;
+    if (this.platformPaused) this.audioPauseHandler?.();
+  }
+
+  setLifecycleHandlers(pause, resume) {
+    this.lifecyclePauseHandler = typeof pause === "function" ? pause : null;
+    this.lifecycleResumeHandler = typeof resume === "function" ? resume : null;
+    if (this.platformPaused) this.lifecyclePauseHandler?.();
+  }
+
+  destroy() {
+    for (const unsubscribe of this.platformEventUnsubscribers.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    this.platformEventsBound = false;
+    this.audioPauseHandler = null;
+    this.audioResumeHandler = null;
+    this.lifecyclePauseHandler = null;
+    this.lifecycleResumeHandler = null;
+  }
+
   requestLandscapeOrientation() {
-    // Yandex Games can lock the game's orientation in its mobile container.
     try {
       const orientation = this.sdk?.screen?.orientation;
       const result = orientation?.set?.("landscape");
       if (result?.catch) result.catch(() => {});
     } catch {}
-
-    // Browsers that support the Screen Orientation API may allow a lock
-    // after entering fullscreen or after the first user interaction.
     const host = typeof window !== "undefined" ? window : null;
     const requestBrowserLock = () => {
       try {
@@ -141,11 +198,6 @@ class YandexSDKManager {
       if (typeof console !== "undefined") console.warn("[LOOP] LoadingAPI.ready failed.", error);
     }
     return true;
-  }
-
-  setAudioHandlers(pause, resume) {
-    this.audioPauseHandler = typeof pause === "function" ? pause : null;
-    this.audioResumeHandler = typeof resume === "function" ? resume : null;
   }
 
   async gameplayStart() {
@@ -169,13 +221,13 @@ class YandexSDKManager {
     this.lastInterstitialAt = Date.now();
     const resumeGameplay = this.gameplayActive;
     await this.gameplayStop();
-    this.audioPauseHandler?.();
+    this.pauseForPlatform();
     this.interstitialPromise = new Promise(resolve => {
       let finished = false;
       const finish = shown => {
         if (finished) return;
         finished = true;
-        this.audioResumeHandler?.();
+        this.resumeFromPlatform();
         this.interstitialPromise = null;
         if (resumeGameplay && reason !== "gameplay-ended") this.gameplayStart();
         resolve(Boolean(shown));
@@ -183,7 +235,7 @@ class YandexSDKManager {
       try {
         this.sdk.adv.showFullscreenAdv({
           callbacks: {
-            onOpen: () => this.audioPauseHandler?.(),
+            onOpen: () => this.pauseForPlatform(),
             onClose: () => finish(true),
             onError: () => finish(false)
           }
@@ -200,21 +252,21 @@ class YandexSDKManager {
     }
     const resumeGameplay = this.gameplayActive;
     await this.gameplayStop();
-    this.audioPauseHandler?.();
+    this.pauseForPlatform();
     return new Promise(resolve => {
       let rewarded = false;
       let finished = false;
       const finish = () => {
         if (finished) return;
         finished = true;
-        this.audioResumeHandler?.();
+        this.resumeFromPlatform();
         if (resumeGameplay) this.gameplayStart();
         resolve(rewarded);
       };
       try {
         this.sdk.adv.showRewardedVideo({
           callbacks: {
-            onOpen: () => this.audioPauseHandler?.(),
+            onOpen: () => this.pauseForPlatform(),
             onRewarded: () => {
               if (rewarded) return;
               rewarded = true;
@@ -243,8 +295,6 @@ class YandexSDKManager {
   }
 
   async saveProgress(data = {}) {
-    // Incoming data is a patch: it must override existing scalar fields and per-level counters.
-    // mergeProgress still keeps stars monotonic and best times minimal across both sources.
     const merged = mergeProgress(data, this.progress);
     this.progress = merged;
     try { getStorage()?.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}

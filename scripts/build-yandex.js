@@ -20,20 +20,12 @@ if (!fs.existsSync(phaserTarget) && fs.existsSync(phaserSource)) {
   fs.copyFileSync(phaserSource, phaserTarget);
 }
 const required = [
-  "index.html",
-  "site.webmanifest",
-  "assets/app-icon.svg",
-  "style.css",
-  "src",
-  "assets",
-  "vendor/phaser.min.js",
-  "assets/fonts/fontsource/wght.css"
+  "index.html", "site.webmanifest", "assets/app-icon.svg", "style.css", "src",
+  "assets", "vendor/phaser.min.js", "assets/fonts/fontsource/wght.css"
 ];
 const excluded = new Set([".git", "node_modules", "tests", "README.md", "package.json", "package-lock.json", "dist", "loop-yandex.zip"]);
 
-function exists(relative) {
-  return fs.existsSync(path.join(root, relative));
-}
+function exists(relative) { return fs.existsSync(path.join(root, relative)); }
 
 function copyTree(source, destination) {
   fs.mkdirSync(destination, { recursive: true });
@@ -44,6 +36,27 @@ function copyTree(source, destination) {
     if (entry.isDirectory()) copyTree(from, to);
     else if (entry.isFile()) fs.copyFileSync(from, to);
   }
+}
+
+function inspectTree(directory) {
+  let totalBytes = 0;
+  const files = [];
+  const visit = current => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const absolute = path.join(current, entry.name);
+      const relative = path.relative(directory, absolute).split(path.sep).join("/");
+      if (/[\s\u0400-\u04ff]/u.test(relative)) {
+        throw new Error("Archive path contains spaces or Cyrillic characters: " + relative);
+      }
+      if (entry.isDirectory()) visit(absolute);
+      else if (entry.isFile()) {
+        totalBytes += fs.statSync(absolute).size;
+        files.push(relative);
+      }
+    }
+  };
+  visit(directory);
+  return { totalBytes, files };
 }
 
 const missing = required.filter(item => !exists(item));
@@ -63,24 +76,28 @@ if (missing.length) {
     else fs.copyFileSync(source, target);
   }
 
-  const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
-  const css = fs.readFileSync(path.join(dist, "style.css"), "utf8");
-  const urls = (html + "\n" + css).match(/https?:\/\/[A-Za-z0-9.-]+/gi) ?? [];
-  const external = urls.filter(url => !/^https?:\/\/yandex\.ru(?:\/|$)/i.test(url));
-  if (external.length) {
-    fs.rmSync(dist, { recursive: true, force: true });
-    throw new Error("External CDN/URL references found in dist: " + [...new Set(external)].join(", "));
+  if (!fs.existsSync(path.join(dist, "index.html"))) throw new Error("Archive root must contain index.html.");
+  const { totalBytes, files } = inspectTree(dist);
+  if (totalBytes > 100 * 1024 * 1024) throw new Error("Uncompressed Yandex archive exceeds 100 MB.");
+  if (!files.length || !files.includes("index.html")) throw new Error("Yandex archive is missing its root index.html.");
+
+  // Ignore vendor bundles and SVG namespace/license URLs: they are not runtime network dependencies.
+  const textFiles = files.filter(file => !file.startsWith("vendor/") && /\.(?:html|css|js|mjs|webmanifest)$/i.test(file));
+  const external = new Set();
+  for (const file of textFiles) {
+    const content = fs.readFileSync(path.join(dist, file), "utf8");
+    const urls = content.match(/https?:\/\/[A-Za-z0-9.-]+/gi) ?? [];
+    for (const url of urls) if (!/^https?:\/\/yandex\.ru(?:\/|$)/i.test(url)) external.add(url);
   }
+  if (external.size) throw new Error("External CDN/URL references found in build: " + [...external].join(", "));
 
   const zip = spawnSync("zip", ["-qr", archive, "."], { cwd: dist, encoding: "utf8" });
   if (zip.status !== 0) {
-    const command = "Compress-Archive -Path * -DestinationPath '" + archive.replace(/'/g, "''") + "' -Force";
-    const powershell = spawnSync("powershell", ["-NoProfile", "-Command", command], { cwd: dist, encoding: "utf8" });
-    if (powershell.status !== 0) {
-      throw new Error("Could not create ZIP archive. Install the zip utility or use PowerShell Compress-Archive.");
-    }
+    throw new Error("Could not create ZIP archive. Install the zip utility before building.");
   }
   console.log("Yandex build created:");
   console.log(" - dist/");
   console.log(" - loop-yandex.zip");
+  console.log(" - uncompressed size: " + (totalBytes / (1024 * 1024)).toFixed(2) + " MB");
+  console.log(" - files: " + files.length);
 }

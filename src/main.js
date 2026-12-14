@@ -12,24 +12,14 @@ const loadingProgress = document.getElementById("loading-progress");
 const loadingLabel = document.getElementById("loading-label");
 
 function updateLoadingProgress(value) {
-  if (loadingProgress) {
-    loadingProgress.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
-  }
+  if (loadingProgress) loadingProgress.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
 }
-
 function setLoadingLabel(value) {
   if (loadingLabel) loadingLabel.textContent = value;
 }
-
-function hideLoadingScreen() {
-  if (loadingScreen) loadingScreen.classList.add("is-hidden");
-}
-
 function waitForFonts() {
   if (!document.fonts?.ready) return Promise.resolve();
-  return document.fonts.ready.catch(error => {
-    console.warn("[LOOP] Font loading failed; using fallback fonts.", error);
-  });
+  return document.fonts.ready.catch(error => console.warn("[LOOP] Font loading failed; using fallback fonts.", error));
 }
 
 function createGame(soundFX) {
@@ -45,8 +35,6 @@ function createGame(soundFX) {
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
     scale: {
-      // Resize the logical viewport with the real screen so the game uses
-      // the full desktop width instead of stretching a fixed 960x600 canvas.
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       width: GAME_WIDTH,
@@ -70,8 +58,6 @@ function createGame(soundFX) {
     scene: [BootScene, MenuScene, AwakeningScene, GameScene]
   });
 
-  // Keep the canvas synchronized with mobile visual-viewport changes (browser
-  // chrome, safe-area changes and device rotation), not only window resize.
   let resizeQueued = false;
   const refreshGameViewport = () => {
     if (resizeQueued || !game.scale) return;
@@ -93,26 +79,46 @@ function createGame(soundFX) {
     window.visualViewport?.removeEventListener("resize", refreshGameViewport);
     window.removeEventListener("orientationchange", refreshGameViewport);
     window.removeEventListener("resize", refreshGameViewport);
+    YandexSDK.destroy?.();
   });
   refreshGameViewport();
 
-  // Phaser's registry is shared by every scene and survives scene transitions.
   game.registry.set("YandexSDK", YandexSDK);
   game.registry.set("SoundFX", soundFX);
   game.registry.set("soundFX", soundFX);
 
+  const pausedSceneKeys = new Set();
+  const pauseActiveScenes = () => {
+    for (const scene of game.scene.getScenes(true)) {
+      const key = scene?.sys?.settings?.key;
+      if (!key || pausedSceneKeys.has(key)) continue;
+      pausedSceneKeys.add(key);
+      game.scene.pause(key);
+    }
+  };
+  const resumePlatformPausedScenes = () => {
+    for (const key of pausedSceneKeys) game.scene.resume(key);
+    pausedSceneKeys.clear();
+  };
+  YandexSDK.setAudioHandlers(
+    () => soundFX.setFocusGain(0),
+    () => soundFX.setFocusGain(document.hidden ? 0 : 1)
+  );
+  YandexSDK.setLifecycleHandlers(pauseActiveScenes, resumePlatformPausedScenes);
+
   game.events.once("ready", () => {
     updateLoadingProgress(1);
     setLoadingLabel("МИР ГОТОВ");
+    // The platform may pause the game for its launch ad before Phaser has
+    // finished booting. Re-apply the pause after the first scenes are active.
+    if (YandexSDK.platformPaused) pauseActiveScenes();
   });
-
   window.addEventListener("error", event => {
     if (event.error) console.error("[LOOP] Runtime error:", event.error);
   });
   window.addEventListener("unhandledrejection", event => {
     console.error("[LOOP] Unhandled promise rejection:", event.reason);
   });
-
   return game;
 }
 
@@ -120,16 +126,9 @@ async function boot() {
   try {
     updateLoadingProgress(0.08);
     setLoadingLabel("ЗАГРУЗКА ШРИФТОВ И ИГРОВОГО SDK...");
-
-    // Both prerequisites must settle before Phaser starts.
-    const [, sdk] = await Promise.all([
-      waitForFonts(),
-      YandexSDK.init()
-    ]);
-
+    const [, sdk] = await Promise.all([waitForFonts(), YandexSDK.init()]);
     updateLoadingProgress(0.55);
     setLoadingLabel("ЗАПУСК ИГРОВОГО ДВИЖКА...");
-
     const soundFX = new SoundFX();
     const game = createGame(soundFX);
     game.registry.set("YandexSDK", sdk);
