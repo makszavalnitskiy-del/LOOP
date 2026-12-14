@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AMBIENT_SCORE } from "../src/audio/SoundFX.js";
+import { AMBIENT_SCORE, AMBIENT_CHAPTER_SETTINGS, getAmbientChapterIndex, getNextAmbientScoreIndex } from "../src/audio/SoundFX.js";
 
-test("ambient score evolves through distinct harmonic states without a repeating loop", () => {
+test("ambient score evolves through distinct harmonic states before completing its long loop", () => {
   assert.ok(AMBIENT_SCORE.length >= 12);
   const chords = AMBIENT_SCORE.map(step => step.notes.join(","));
   assert.equal(new Set(chords).size, chords.length, "each score step must use a distinct chord voicing");
@@ -60,5 +60,26 @@ test("audio engine retries browser audio unlock after a real user gesture and cl
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
     }
+  }
+});
+
+test("ambient score loops back to its opening state after all sixteen steps", () => {
+  assert.equal(getNextAmbientScoreIndex(AMBIENT_SCORE.length - 1), 0);
+  assert.equal(getNextAmbientScoreIndex(0), 1);
+  assert.equal(getNextAmbientScoreIndex(AMBIENT_SCORE.length), 1);
+});
+
+test("each of the four chapters has its own restrained ambient atmosphere", () => {
+  assert.equal(AMBIENT_CHAPTER_SETTINGS.length, 4);
+  assert.deepEqual(
+    [0, 4, 5, 9, 10, 14, 15, 19].map(getAmbientChapterIndex),
+    [0, 0, 1, 1, 2, 2, 3, 3]
+  );
+  for (const [index, settings] of AMBIENT_CHAPTER_SETTINGS.entries()) {
+    assert.equal(settings.notes.length, 4, `chapter ${index + 1} must define four voices`);
+    assert.ok(settings.notes.every(value => Number.isFinite(value) && value >= 40 && value <= 350));
+    assert.ok(settings.filter >= 400 && settings.filter <= 900);
+    assert.ok(settings.pulse > 0 && settings.pulse <= 0.03);
+    assert.ok(settings.modulation > 0 && settings.modulation <= 0.02);
   }
 });
