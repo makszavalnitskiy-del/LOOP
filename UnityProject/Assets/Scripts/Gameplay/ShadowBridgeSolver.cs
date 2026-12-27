@@ -16,9 +16,8 @@ namespace Loop.UnityGame
     }
 
     /// <summary>
-    /// Projects a crystal silhouette onto the ground plane from a movable light.
-    /// This first Unity slice uses a deterministic geometric model for reliable puzzle logic;
-    /// URP shadow visuals can be layered on top without making collision state depend on pixels.
+    /// Deterministic gameplay approximation of a crystal shadow silhouette.
+    /// Rendering shadows are visual feedback only; collision/bridge state never depends on pixels.
     /// </summary>
     public sealed class ShadowBridgeSolver : MonoBehaviour
     {
@@ -27,15 +26,22 @@ namespace Loop.UnityGame
         [SerializeField] BridgeTarget[] bridges;
         [SerializeField, Min(0.01f)] float minimumLightHeight = 0.1f;
         [SerializeField, Range(0.85f, 1f)] float activationCoverage = 0.995f;
-        [SerializeField] LayerMask crystalMask = ~0;
-        [SerializeField] float rayDistance = 100f;
+
+        ShadowCrystal[] crystalCache;
 
         public Transform LightSource => lightSource;
         public BridgeTarget[] Bridges => bridges;
 
+        void Awake() => RefreshCrystalCache();
+
+        void RefreshCrystalCache()
+        {
+            crystalCache = FindObjectsByType<ShadowCrystal>(FindObjectsSortMode.None);
+        }
+
         void Update()
         {
-            if (!lightSource || !groundPlane) return;
+            if (!lightSource || !groundPlane || bridges == null) return;
             foreach (var bridge in bridges)
             {
                 if (bridge == null || !bridge.leftBank || !bridge.rightBank) continue;
@@ -50,41 +56,56 @@ namespace Loop.UnityGame
             }
         }
 
-        Collider FindCrystalForBridge(string bridgeId)
+        ShadowCrystal FindCrystalForBridge(string bridgeId)
         {
-            var crystals = FindObjectsByType<ShadowCrystal>(FindObjectsSortMode.None);
-            foreach (var crystal in crystals)
-                if (crystal.BridgeId == bridgeId) return crystal.GetComponent<Collider>();
+            if (crystalCache == null) RefreshCrystalCache();
+            foreach (var crystal in crystalCache)
+                if (crystal && crystal.BridgeId == bridgeId) return crystal;
+            // Supports crystals spawned after solver Awake without scanning every frame.
+            RefreshCrystalCache();
+            foreach (var crystal in crystalCache)
+                if (crystal && crystal.BridgeId == bridgeId) return crystal;
             return null;
         }
 
-        float CalculateCoverage(Collider crystal, BridgeTarget bridge)
+        float CalculateCoverage(ShadowCrystal crystal, BridgeTarget bridge)
         {
-            if (lightSource.position.y <= crystal.bounds.max.y + minimumLightHeight) return 0f;
-            // Side-view projection: extend the light-to-crystal ray down to the ground
-            // and estimate the silhouette interval using the crystal's bounds.
-            var bounds = crystal.bounds;
-            var groundY = groundPlane.position.y;
-            var projectedLeft = ProjectPoint(bounds.min, lightSource.position, groundY);
-            var projectedRight = ProjectPoint(bounds.max, lightSource.position, groundY);
-            var shadowMin = Mathf.Min(projectedLeft.x, projectedRight.x);
-            var shadowMax = Mathf.Max(projectedLeft.x, projectedRight.x);
-            var gapMin = bridge.leftBank.position.x;
-            var gapMax = bridge.rightBank.position.x;
-            var overlap = Mathf.Max(0f, Mathf.Min(shadowMax, gapMax) - Mathf.Max(shadowMin, gapMin));
-            return Mathf.Clamp01(overlap / Mathf.Max(0.001f, gapMax - gapMin));
-        }
+            var collider = crystal.GetComponent<Collider>();
+            if (!collider) return 0f;
+            var bounds = collider.bounds;
+            if (lightSource.position.y <= bounds.max.y + minimumLightHeight) return 0f;
 
-        Vector3 ProjectPoint(Vector3 point, Vector3 light, float groundY)
-        {
-            var denominator = light.y - point.y;
-            if (Mathf.Abs(denominator) < 0.001f) return new Vector3(point.x, groundY, point.z);
-            var t = (light.y - groundY) / denominator;
-            return new Vector3(light.x + (point.x - light.x) * t, groundY, point.z);
+            // Project all four X/Y silhouette corners; diagonal min/max alone underestimates
+            // the cast shadow whenever the light is offset vertically or horizontally.
+            float groundY = groundPlane.position.y;
+            float shadowMin = float.PositiveInfinity;
+            float shadowMax = float.NegativeInfinity;
+            Vector3 light = lightSource.position;
+            for (int xi = 0; xi < 2; xi++)
+            for (int yi = 0; yi < 2; yi++)
+            {
+                var point = new Vector3(xi == 0 ? bounds.min.x : bounds.max.x,
+                    yi == 0 ? bounds.min.y : bounds.max.y, bounds.center.z);
+                float denominator = light.y - point.y;
+                if (Mathf.Abs(denominator) < 0.001f) continue;
+                float t = (light.y - groundY) / denominator;
+                float projectedX = light.x + (point.x - light.x) * t;
+                shadowMin = Mathf.Min(shadowMin, projectedX);
+                shadowMax = Mathf.Max(shadowMax, projectedX);
+            }
+            if (!float.IsFinite(shadowMin) || !float.IsFinite(shadowMax)) return 0f;
+
+            float gapMin = Mathf.Min(bridge.leftBank.position.x, bridge.rightBank.position.x);
+            float gapMax = Mathf.Max(bridge.leftBank.position.x, bridge.rightBank.position.x);
+            float gapWidth = gapMax - gapMin;
+            if (gapWidth <= 0.001f) return 0f;
+            float overlap = Mathf.Max(0f, Mathf.Min(shadowMax, gapMax) - Mathf.Max(shadowMin, gapMin));
+            return Mathf.Clamp01(overlap / gapWidth);
         }
 
         public bool IsBridgeActive(string id)
         {
+            if (bridges == null) return false;
             foreach (var bridge in bridges)
                 if (bridge != null && bridge.id == id) return bridge.active;
             return false;
