@@ -70,11 +70,11 @@ namespace Loop.UnityGame.EditorTools
             pointLight.range = 10f;
             pointLight.intensity = 4f;
             pointLight.color = new Color(0.35f, 0.78f, 1f);
-            var lampDrag = lamp.AddComponent<LampDragController>();
+            var lampDrag = lamp.AddComponent<LampDragController>();\n            SetObject(lampDrag, "lamp", lamp.transform);\n            SetVector2(lampDrag, "minBounds", new Vector2(-7f, 2f));\n            SetVector2(lampDrag, "maxBounds", new Vector2(0f, 5.5f));\n            SetFloat(lampDrag, "dragPlaneZ", -0.3f);
 
             var bridgeVisual = Cube("Shadow Bridge Visual (starts hidden)", new Vector3(0.75f, 0.06f, 0f), new Vector3(3.5f, 0.12f, 1.8f), trimMat);
             bridgeVisual.SetActive(false);
-            var leftBank = new GameObject("Bridge Left Bank").transform;
+            var groundReference = new GameObject("Ground Surface Reference").transform;\n            groundReference.position = Vector3.zero;\n            var leftBank = new GameObject("Bridge Left Bank").transform;
             leftBank.position = new Vector3(-1f, 0f, 0f);
             var rightBank = new GameObject("Bridge Right Bank").transform;
             rightBank.position = new Vector3(2.5f, 0f, 0f);
@@ -82,7 +82,7 @@ namespace Loop.UnityGame.EditorTools
             var solverObject = new GameObject("Shadow Bridge Solver");
             var solver = solverObject.AddComponent<ShadowBridgeSolver>();
             SetObject(solver, "lightSource", lamp.transform);
-            SetObject(solver, "groundPlane", left.transform);
+            SetObject(solver, "groundPlane", groundReference);
             var solverSerialized = new SerializedObject(solver);
             var bridgeArray = solverSerialized.FindProperty("bridges");
             bridgeArray.arraySize = 1;
@@ -117,7 +117,7 @@ namespace Loop.UnityGame.EditorTools
             cameraObject.transform.position = new Vector3(1f, 3.5f, -18f);
             cameraObject.transform.rotation = Quaternion.identity;
             var cameraFollow = cameraObject.AddComponent<SideViewCamera>();
-            SetObject(cameraFollow, "target", player.transform);
+            SetObject(cameraFollow, "target", player.transform);\n            SetObject(lampDrag, "gameplayCamera", camera);
 
             var audio = new GameObject("Audio Director").AddComponent<LoopAudioDirector>();
             AddAudioSource(audio.gameObject, "Music Source");
@@ -127,7 +127,7 @@ namespace Loop.UnityGame.EditorTools
             SetObject(audio, "ambienceSource", audio.transform.Find("Ambience Source").GetComponent<AudioSource>());
             SetObject(audio, "sfxSource", audio.transform.Find("SFX Source").GetComponent<AudioSource>());
 
-            EditorSceneManager.MarkSceneDirty(scene);
+            portal.SetActive(false);\n            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/LOOP_Level01_Prototype.unity");
             Selection.activeGameObject = player;
             Debug.Log("LOOP Level 1 prototype scene generated. Primitive art is graybox only; run and tune in Unity Editor.");
@@ -163,7 +163,7 @@ namespace Loop.UnityGame.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void SetLayerMask(Object target, string property, LayerMask value)
+        static void SetVector2(Object target, string property, Vector2 value)\n        {\n            var serialized = new SerializedObject(target);\n            serialized.FindProperty(property).vector2Value = value;\n            serialized.ApplyModifiedPropertiesWithoutUndo();\n        }\n\n        static void SetFloat(Object target, string property, float value)\n        {\n            var serialized = new SerializedObject(target);\n            serialized.FindProperty(property).floatValue = value;\n            serialized.ApplyModifiedPropertiesWithoutUndo();\n        }\n\n        static void SetLayerMask(Object target, string property, LayerMask value)
         {
             var serialized = new SerializedObject(target);
             serialized.FindProperty(property).intValue = value;
