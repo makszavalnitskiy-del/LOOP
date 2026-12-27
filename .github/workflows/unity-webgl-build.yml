@@ -2,10 +2,6 @@ name: Unity WebGL test build
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "UnityProject/**"
-      - ".github/workflows/unity-webgl-build.yml"
 
 jobs:
   build-webgl:
