@@ -50,7 +50,7 @@ Do not publish the Unity build until all P0/P1 items are verified in a real buil
 - [ ] Android/iOS builds have touch UI, safe areas, pause on interruption, and performance tests.
 - [ ] WebGL/Yandex Games build has acceptable load time, memory use, browser compatibility, and input.
 - [ ] No paid SDK, API, asset, or runtime dependency; no secret/API key embedded in client.
-- [ ] Yandex Games SDK integration, gameplay start/stop, ads/rewarded ads, cloud saves, and payments are added only as needed and reviewed against current rules.
+- [ ] Yandex Games SDK is integrated (required for publication); test gameplay start/stop, fullscreen, ads/rewarded ads and cloud saves only as needed.\n- [ ] On browser focus loss, audio pauses/stops and resumes correctly; guest play is available and progress remains saved.\n- [ ] Any payments are routed only through the platform SDK; no external checkout or paid service is embedded.\n- [ ] Current Yandex technical, UX, content, ad, localization and promotional-material requirements are reviewed before upload.
 - [ ] Store icon, screenshots, short/long description, age rating, controls, language, and privacy disclosure prepared.
 - [ ] Save data migration/versioning and reset behavior tested.
 - [ ] Final release candidate tested on clean install; no development console/errors.
