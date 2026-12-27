@@ -45,6 +45,10 @@ else:
         source = file.read_text(errors="replace")
         if "\x00" in source:
             errors.append(f"Null byte in C# file: {file.relative_to(ROOT)}")
+        if "\\n" in source:
+            errors.append(f"Literal escaped newline in C# source: {file.relative_to(ROOT)}")
+        if "PrimitiveType.Cone" in source:
+            errors.append(f"Unsupported Unity primitive PrimitiveType.Cone: {file.relative_to(ROOT)}")
         if source.count("{") != source.count("}"):
             warnings.append(f"Brace count differs (possible syntax issue): {file.relative_to(ROOT)}")
 
