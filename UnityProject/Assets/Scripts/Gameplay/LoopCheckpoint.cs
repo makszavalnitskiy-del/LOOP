@@ -27,7 +27,7 @@ namespace Loop.UnityGame
             StartCoroutine(Respawn());
         }
 
-        public void SetCheckpoint(Transform point)
+        public void RespawnNow()\n        {\n            if (!player || respawning) return;\n            StopAllCoroutines();\n            StartCoroutine(Respawn());\n        }\n\n        public void SetCheckpoint(Transform point)
         {
             if (!point) return;
             checkpointPosition = point.position;
