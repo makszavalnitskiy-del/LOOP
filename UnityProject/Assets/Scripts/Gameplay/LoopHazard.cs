@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Loop.UnityGame
@@ -16,13 +17,11 @@ namespace Loop.UnityGame
         {
             if (activeRespawn || !other.CompareTag(playerTag) || !checkpoint) return;
             activeRespawn = true;
-            StartCoroutine(Respawn());
+            StartCoroutine(Respawn(other.transform));
         }
 
-        System.Collections.IEnumerator Respawn()
+        IEnumerator Respawn(Transform player)
         {
-            var player = GameObject.FindGameObjectWithTag(playerTag);
-            if (!player) { activeRespawn = false; yield break; }
             var body = player.GetComponent<Rigidbody>();
             if (body)
             {
@@ -30,10 +29,10 @@ namespace Loop.UnityGame
                 body.isKinematic = true;
             }
             yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, respawnDelay));
-            // The checkpoint component owns the saved transform; force a fall recovery
-            // by placing the player below its fall limit, then it restores safely next frame.
+            // A fall below the configured kill plane delegates to the checkpoint's
+            // single respawn routine, avoiding duplicate saved-position logic.
+            player.position = new Vector3(player.position.x, -100f, player.position.z);
             if (body) body.isKinematic = false;
-            player.transform.position = new Vector3(player.transform.position.x, -100f, player.transform.position.z);
             activeRespawn = false;
         }
     }
