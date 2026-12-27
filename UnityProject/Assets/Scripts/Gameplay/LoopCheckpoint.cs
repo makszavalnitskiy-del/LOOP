@@ -1,5 +1,5 @@
+using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Loop.UnityGame
 {
@@ -23,18 +23,24 @@ namespace Loop.UnityGame
 
         void Update()
         {
-            if (!player || respawning || player.position.y >= fallLimitY) return;
-            StartCoroutine(Respawn());
+            if (player && !respawning && player.position.y < fallLimitY)
+                RespawnNow();
         }
 
-        public void RespawnNow()\n        {\n            if (!player || respawning) return;\n            StopAllCoroutines();\n            StartCoroutine(Respawn());\n        }\n\n        public void SetCheckpoint(Transform point)
+        public void RespawnNow()
+        {
+            if (!player || respawning) return;
+            StartCoroutine(RespawnRoutine());
+        }
+
+        public void SetCheckpoint(Transform point)
         {
             if (!point) return;
             checkpointPosition = point.position;
             checkpointRotation = point.rotation;
         }
 
-        System.Collections.IEnumerator Respawn()
+        IEnumerator RespawnRoutine()
         {
             respawning = true;
             var body = player.GetComponent<Rigidbody>();
@@ -43,7 +49,7 @@ namespace Loop.UnityGame
                 body.velocity = Vector3.zero;
                 body.isKinematic = true;
             }
-            yield return new WaitForSecondsRealtime(respawnDelay);
+            yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, respawnDelay));
             player.SetPositionAndRotation(checkpointPosition, checkpointRotation);
             if (body)
             {
