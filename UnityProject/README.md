@@ -23,7 +23,7 @@ This folder is the new Unity implementation track. The existing Phaser build rem
 - Keyboard plus UI-driven touch input bridge.
 - Lamp drag constrained by bounds.
 - Cached crystal lookup and deterministic shadow-to-bridge coverage estimate.
-- Crystal idle animation, sensor charge, gate unlock, portal completion flow.
+- Crystal idle animation, sensor charge, gate unlock, portal completion flow.\n- Local progression save, continue/reset, pause/restart/menu hooks, scene fade, settings sliders/toggles, checkpoint and hazard recovery.
 - Pushi follow and relay interaction.
 - Persistent local mix settings, chapter music crossfade, ambience and one-shot sound cues.
 
@@ -36,7 +36,7 @@ This folder is the new Unity implementation track. The existing Phaser build rem
 6. Test WebGL, Android/iOS, and desktop builds separately; fix memory, loading, controls, aspect ratio and audio interruptions.
 7. Only then replace the live Phaser deployment and prepare store submissions.
 
-## Release Gate
+## Level Port Status\nSee [UNITY_LEVEL_PORT_MATRIX.md](UNITY_LEVEL_PORT_MATRIX.md) for all 20 levels and the port/playtest gate. The original Phaser data is the reference; Unity level scenes are still pending.\n\n## Release Gate
 See [RELEASE_QA_CHECKLIST.md](RELEASE_QA_CHECKLIST.md). It covers all 20 levels, puzzle solvability, soft-locks, physics, character/art/texture quality, audio loops and mix, device input, performance, and platform/store readiness. Items must be marked complete from real test runs; this file is not evidence that testing has already passed.
 
 ## Honest status
