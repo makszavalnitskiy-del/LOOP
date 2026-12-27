@@ -93,7 +93,7 @@ namespace Loop.UnityGame
                 shadowMin = Mathf.Min(shadowMin, projectedX);
                 shadowMax = Mathf.Max(shadowMax, projectedX);
             }
-            if (!float.IsFinite(shadowMin) || !float.IsFinite(shadowMax)) return 0f;
+            if (float.IsNaN(shadowMin) || float.IsInfinity(shadowMin) ||\n                float.IsNaN(shadowMax) || float.IsInfinity(shadowMax)) return 0f;
 
             float gapMin = Mathf.Min(bridge.leftBank.position.x, bridge.rightBank.position.x);
             float gapMax = Mathf.Max(bridge.leftBank.position.x, bridge.rightBank.position.x);
