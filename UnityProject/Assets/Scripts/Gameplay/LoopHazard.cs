@@ -17,11 +17,13 @@ namespace Loop.UnityGame
         {
             if (activeRespawn || !other.CompareTag(playerTag) || !checkpoint) return;
             activeRespawn = true;
-            StartCoroutine(Respawn(other.transform));
+            StartCoroutine(Respawn());
         }
 
-        IEnumerator Respawn(Transform player)
+        IEnumerator Respawn()
         {
+            var player = GameObject.FindGameObjectWithTag(playerTag);
+            if (!player) { activeRespawn = false; yield break; }
             var body = player.GetComponent<Rigidbody>();
             if (body)
             {
@@ -29,9 +31,7 @@ namespace Loop.UnityGame
                 body.isKinematic = true;
             }
             yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, respawnDelay));
-            // A fall below the configured kill plane delegates to the checkpoint's
-            // single respawn routine, avoiding duplicate saved-position logic.
-            player.position = new Vector3(player.position.x, -100f, player.position.z);
+            checkpoint.RespawnNow();
             if (body) body.isKinematic = false;
             activeRespawn = false;
         }
