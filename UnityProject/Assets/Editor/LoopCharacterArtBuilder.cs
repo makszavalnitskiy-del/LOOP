@@ -60,9 +60,9 @@ namespace Loop.UnityGame.EditorTools
         {
             // Unity's built-in PrimitiveType has no Cone entry; build a small low-poly cone mesh.
             const int sides = 12;
-            var vertices = new Vector3[sides + 1];
+            var vertices = new Vector3[sides + 2];
             var triangles = new int[sides * 6];
-            vertices[0] = new Vector3(0f, 0.5f, 0f);
+            vertices[0] = new Vector3(0f, 0.5f, 0f);\n            vertices[sides + 1] = new Vector3(0f, -0.5f, 0f);
             for (int i = 0; i < sides; i++)
             {
                 float angle = i * Mathf.PI * 2f / sides;
@@ -78,7 +78,7 @@ namespace Loop.UnityGame.EditorTools
                 triangles[t++] = current;
                 triangles[t++] = next;
                 triangles[t++] = current;
-                triangles[t++] = sides;
+                triangles[t++] = sides + 1;
                 triangles[t++] = next;
             }
 
