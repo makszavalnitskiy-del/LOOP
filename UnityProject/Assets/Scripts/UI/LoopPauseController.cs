@@ -27,7 +27,7 @@ namespace Loop.UnityGame
             paused = value;
             Time.timeScale = paused ? 0f : 1f;
             if (pausePanel) pausePanel.SetActive(paused);
-            if (paused) onPaused?.Invoke(); else onResumed?.Invoke();
+            if (paused)\n            {\n                if (LoopAudioDirector.Instance) LoopAudioDirector.Instance.PauseAll();\n                onPaused?.Invoke();\n            }\n            else\n            {\n                if (LoopAudioDirector.Instance) LoopAudioDirector.Instance.ResumeAll();\n                onResumed?.Invoke();\n            }
         }
 
         public void RestartLevel()
