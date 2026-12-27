@@ -26,9 +26,11 @@ namespace Loop.UnityGame
 
         void Update()
         {
-            // Legacy Input Manager keeps this starter usable without adding paid packages.
-            moveInput = Input.GetAxisRaw("Horizontal");
-            if (Input.GetButtonDown("Jump")) jumpQueued = true;
+            // Touch controls override keyboard input while a mobile button is held.
+            var touch = LoopTouchControls.Instance;
+            moveInput = touch && Mathf.Abs(touch.Move) > 0.01f
+                ? touch.Move : Input.GetAxisRaw("Horizontal");
+            if (Input.GetButtonDown("Jump") || (touch && touch.ConsumeJump())) jumpQueued = true;
             grounded = groundCheck && Physics.CheckSphere(groundCheck.position, groundCheckRadius, groundMask);
             if (animator)
             {
