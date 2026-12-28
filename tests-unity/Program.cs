@@ -7,6 +7,32 @@ var levels = JsonSerializer.Deserialize<CampaignData>(File.ReadAllText(Path.Comb
     new JsonSerializerOptions { IncludeFields = true }).levels;
 void Check(bool ok, string error) { if (!ok) throw new Exception(error); }
 Check(levels.Length == 20, "incomplete campaign");
+ExportChecks.Test();
+{
+    var play = new Playfield(1080,2337);
+    Check(play.Rotated && Math.Abs(play.HalfHeight-2337/360f)<.001f, "rotated camera");
+    Check(play.TouchX(1080,2337)==0 && play.TouchY(1080,2337)==0, "portrait origin");
+    var run = new Run(levels[7]);
+    var drag = new LampDrag();
+    float x=run.LightX, y=run.LightY;
+    Check(!drag.Begin(1,run,0,x+47,y), "distant press selected lamp");
+    Check(drag.Begin(1,run,0,x+15,y+10), "lamp pickup failed");
+    Check(!drag.Begin(2,run,0,x,y), "second finger stole the light");
+    drag.Move(2,run,0,x+200,y+100);
+    drag.Move(1,run,0,x+15,y+10);
+    Check(run.LightX==x && run.LightY==y, "tap changed light");
+    drag.Move(1,run,0,799,y+10);
+    float left=0;
+    for (int i=0; i<200; i++) left=drag.Scroll(run,left,800,1f/60);
+    Check(left>0 && run.LightX==run.Stage.lampBounds.maxX, "pan right");
+    drag.Move(1,run,left,1,y+10);
+    for (int i=0; i<200; i++) left=drag.Scroll(run,left,800,1f/60);
+    Check(left==0 && run.LightX==run.Stage.lampBounds.minX, "pan left");
+    drag.Cancel();
+    drag.Move(1,run,left,x+300,y+20);
+    Check(!drag.Active && run.LightX==run.Stage.lampBounds.minX, "stale touch");
+    Console.WriteLine("PASS rotation, two fingers, tap, edge pan and cancel");
+}
 int failed = 0;
 foreach (var level in levels)
 {
@@ -18,7 +44,7 @@ foreach (var level in levels)
             for (int i=0; i<frames && !done(); i++) run.Step(1f/60, direction);
             Check(done(), $"x={run.X} falls={run.Falls} bridges={run.Crossed} phase={run.Phase}");
         }
-        Check(!run.Bridges[0].Solid, "opening is already solved");
+        Check(!run.PortalReady && !run.Bridges[0].Solid, "opening is already solved");
         if (level.id == 1) Until(() => run.Falls == 1, 1);
         foreach (var s in run.Switches)
         {
@@ -51,5 +77,16 @@ foreach (var level in levels)
         Console.WriteLine($"PASS {level.id} {run.Crossed} bridges {run.Time:F1}s");
     }
     catch(Exception e) { failed++; Console.WriteLine($"FAIL {level.id} {e.Message}"); }
+}
+foreach (var stage in levels)
+{
+    try
+    {
+        foreach (var (w,h) in new[] { (1920,1080), (2337,1080), (1080,2337), (1440,1080), (1080,1440) })
+            foreach (int delay in new[] {0, 37, 89, 167})
+                Unassisted.CheckRoute(stage, delay, w, h);
+        Console.WriteLine($"PASS no hints {stage.id} (5 screen sizes x 4 starts)");
+    }
+    catch(Exception e) { failed++; Console.WriteLine($"FAIL {e.Message}"); }
 }
 return failed;

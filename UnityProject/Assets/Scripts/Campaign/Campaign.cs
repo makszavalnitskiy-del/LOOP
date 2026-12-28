@@ -88,6 +88,9 @@ namespace Loop.Campaign
         public bool Locked, Solid, Entered, Crossed;
         public float Until;
         public float End => Gap.x + Gap.width;
+        public float OverlapStart => Math.Max(Gap.x,Source.Left);
+        public float OverlapEnd => Math.Min(End,Source.Right);
+        public float Coverage => Solid ? 1 : Math.Max(0,OverlapEnd-OverlapStart)/Gap.width;
     }
 
     public sealed class SwitchState
@@ -110,6 +113,7 @@ namespace Loop.Campaign
         public bool Grounded, HasCat, Won;
         public float Floor => Stage.world.groundY;
         public int Phase => Stage.id != 20 ? 0 : !Switches[0].Done ? 1 : Crossed < 2 ? 2 : 3;
+        public bool PortalReady => Crossed == Bridges.Length && Array.TrueForAll(Switches, s => s.Done);
         public int Stars => Time <= Stage.parTimeSec * .72f ? 3 : Time <= Stage.parTimeSec ? 2 : 1;
         public event Action<string> Cue;
         float spawn, savedX, savedY, coyote, jumpBuffer;
@@ -282,12 +286,13 @@ namespace Loop.Campaign
             }
             X = next;
             bool surface = true;
+            SpanState underfoot = null;
             foreach (var b in Bridges)
             {
                 if (X > b.Gap.x + 14 && X < b.End - 14)
                 {
                     surface = b.Solid;
-                    if (surface && Feet > Floor-1 && Feet <= Floor+1) b.Entered = true;
+                    underfoot = b;
                 }
                 if (X < b.Gap.x && !b.Crossed) b.Entered = false;
             }
@@ -295,7 +300,11 @@ namespace Loop.Campaign
             Vy = Math.Min(900, Vy + 1050*dt);
             Feet += Vy*dt;
             Grounded = surface && old <= Floor && Feet >= Floor;
-            if (Grounded) { Feet = Floor; Vy = 0; }
+            if (Grounded)
+            {
+                Feet = Floor; Vy = 0;
+                if (underfoot != null) underfoot.Entered = true;
+            }
             if (Feet > Stage.world.height+12)
             {
                 Falls++; Cue?.Invoke("playDeath"); Respawn(); return;
@@ -312,10 +321,13 @@ namespace Loop.Campaign
                         savedSwitches[i] = Switches[i].Done && !Switches[i].Data.holdToMaintain;
                     Cue?.Invoke("playCrystal");
                 }
-                else if (X >= b.End+14 && !b.Entered) { Respawn(); return; }
+                else if (X >= b.End+14 && !b.Entered)
+                {
+                    Falls++; Cue?.Invoke("playDeath"); Respawn(); return;
+                }
             }
-            if (Crossed == Bridges.Length && X >= Stage.portal.x-14 && X < Stage.portal.x+Stage.portal.width+14 &&
-                Feet >= Stage.portal.y && Array.TrueForAll(Switches, s => s.Done))
+            if (X >= Stage.portal.x-14 && X < Stage.portal.x+Stage.portal.width+14 &&
+                Feet >= Stage.portal.y && PortalReady)
             {
                 Won = true;
                 Cue?.Invoke(Stage.id == 20 ? "playFinale" : "playTeleport");

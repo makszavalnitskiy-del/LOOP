@@ -26,7 +26,8 @@ namespace Loop.Campaign
                 go.transform.SetParent(parent, false);
                 mesh.MarkDynamic();
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                mat = new Material(Resources.Load<Shader>(fx ? "Loop/Resonance" : "Loop/Light")) { mainTexture = image, renderQueue = 3000 + order };
+                mat = new Material(Resources.Load<Shader>(fx ? "Loop/Resonance" : "Loop/Light")) { renderQueue = 3000 + order };
+                if (!fx) mat.mainTexture = image;
                 go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             }
             public void Animate(float clock) { mat.SetFloat("_Clock", clock); }
@@ -102,7 +103,7 @@ namespace Loop.Campaign
         }
 
         public void Release() { foreach(var l in layers) l.Release(); }
-        public void Draw(Run run,float left,float width)
+        public void Draw(Run run,float left,float width,bool dragging)
         {
             var s=run.Stage;
             float t=run.Time, ground=run.Floor;
@@ -129,12 +130,27 @@ namespace Loop.Campaign
             }
             float door=s.portal.x+s.portal.width/2, mid=ground-61;
             glow.Animate(t);
-            glow.Emission(2,door,mid,126,180,accent);
-            back.Oval(door,mid,116,146,Fade(accent,.78f),Fade(accent,0));
-            back.Oval(door,mid,37,59,Night,Fade(accent,.95f));
+            if(dragging)
+            {
+                var zone=s.lampBounds;
+                Color rim=Fade(Gold,.44f);
+                back.Rect(zone.minX,zone.minY,zone.maxX-zone.minX,zone.maxY-zone.minY,Fade(Gold,.035f));
+                for(int i=0;i<2;i++)
+                {
+                    float x=i==0 ? zone.minX : zone.maxX, y=i==0 ? zone.minY : zone.maxY;
+                    back.Line(zone.minX,y,zone.maxX,y,1.3f,rim);
+                    back.Line(x,zone.minY,x,zone.maxY,1.3f,rim);
+                    for(int j=0;j<2;j++) back.Oval(x,j==0?zone.minY:zone.maxY,3,3,Gold,rim);
+                }
+            }
+            bool ready=run.PortalReady;
+            Color portal=ready ? accent : Tint(0x736990);
+            if(ready) glow.Emission(2,door,mid,126,180,portal);
+            back.Oval(door,mid,116,146,Fade(portal,ready?.78f:.34f),Fade(portal,0));
+            back.Oval(door,mid,37,59,Night,Fade(portal,.95f));
             for(int i=0;i<4;i++) {
-                float a=(i+t*.72f)%4;
-                back.Oval(door,mid,27+a*5,45+a*5,Fade(accent,1-a*.22f),Fade(Ice,.85f-a*.2f),.965f,56);
+                float a=(i+t*(ready?.72f:.17f))%4;
+                back.Oval(door,mid,27+a*5,45+a*5,Fade(portal,1-a*.22f),Fade(ready?Ice:portal,.85f-a*.2f),.965f,56);
             }
             foreach(var b in run.Bridges)
             {
@@ -169,7 +185,16 @@ namespace Loop.Campaign
                     back.Rect(b.Gap.x,ground+14,b.Gap.width,2,light);
                     back.Oval(b.Gap.x+Mathf.Repeat(t*110,b.Gap.width),ground,17,5,Color.white,Fade(rim,0));
                 }
-                else for (float j=b.Gap.x;j<b.End-6;j+=17) back.Rect(j,ground,9,2,Fade(light,.7f));
+                else
+                {
+                    for (float j=b.Gap.x;j<b.End-6;j+=17) back.Rect(j,ground,9,2,Fade(light,.7f));
+                    if (b.Coverage>0)
+                    {
+                        // Keep the outline broken until the whole bridge is walkable.
+                        for(float j=b.OverlapStart;j<b.OverlapEnd;j+=12)
+                            back.Rect(j,ground-3,Mathf.Min(7,b.OverlapEnd-j),4,Gold);
+                    }
+                }
             }
             foreach(var b in run.Bodies)
             {
@@ -185,6 +210,18 @@ namespace Loop.Campaign
                 back.Oval(x,y,21,21,Night,Night);
                 back.Oval(x,y,20,20,Ice,Ice,.92f);
                 back.Oval(x,y,3+sensor.Progress*14,3+sensor.Progress*14,Color.white,sensor.Done?Ice:Gold);
+                if (a.requiresJump && run.Phase==3 && !sensor.Done)
+                {
+                    Color cue=sensor.Gate.Open ? Gold : accent;
+                    float center=(a.jumpXMin+a.jumpXMax)*.5f, h=ground-24+Sin(t*5)*5;
+                    front.Rect(a.jumpXMin,ground-2,a.jumpXMax-a.jumpXMin,4,cue);
+                    for(int i=0;i<3;i++)
+                    {
+                        float px=center+70*(i-1);
+                        front.Line(px-8,h+8,px,h,3,cue);
+                        front.Line(px,h,px+8,h+8,3,cue);
+                    }
+                }
             }
             float lx=run.LightX, ly=run.LightY;
             glow.Emission(1,lx,ly,170,170,Gold);

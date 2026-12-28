@@ -13,7 +13,9 @@ namespace Loop.Campaign
         struct Button { public Key key; public Rect box; public int index; }
         readonly Button[] buttons = new Button[32];
         int buttonCount;
-        int leftId=-1, rightId=-1, lightId=-1;
+        int leftId=-1, rightId=-1;
+        readonly LampDrag drag = new LampDrag();
+        Playfield field;
         const int Mouse = 100000;
         const float Frame = 1f/60;
         Page page;
@@ -38,6 +40,7 @@ namespace Loop.Campaign
         [DllImport("__Internal")] static extern void LoopSound(string name, float value);
         [DllImport("__Internal")] static extern int LoopLastLevel();
         [DllImport("__Internal")] static extern int LoopStars(int level);
+        [DllImport("__Internal")] static extern float LoopInset(int edge);
 #endif
         void Sound(string name, float value=0)
         {
@@ -50,7 +53,9 @@ namespace Loop.Campaign
         void Awake()
         {
             Application.targetFrameRate = 60;
+#if !UNITY_WEBGL && !UNITY_EDITOR
             Screen.orientation = ScreenOrientation.LandscapeLeft;
+#endif
             campaign=JsonUtility.FromJson<CampaignData>(Resources.Load<TextAsset>("Loop/Campaign").text);
             if(campaign.levels.Length!=20) throw new InvalidOperationException("Missing stages");
             font=Resources.Load<Font>("Loop/Nunito");
@@ -80,11 +85,24 @@ namespace Loop.Campaign
         }
         void Measure()
         {
-            scale=Mathf.Max(1,Screen.height)/600f;
-            width=Screen.width/scale;
+            bool resized=field.PixelWidth!=Screen.width || field.PixelHeight!=Screen.height;
+            field=new Playfield(Screen.width,Screen.height);
+            scale=field.Scale; width=field.Width;
             var area=Screen.safeArea;
-            safe=Mathf.Max(area.xMin,Screen.width-area.xMax)/scale+14;
-            bottom=Mathf.Max(14,area.yMin/scale+6);
+            float l=area.xMin, r=Screen.width-area.xMax, b=area.yMin, t=Screen.height-area.yMax;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            l=Mathf.Max(l,LoopInset(0)*Screen.width);
+            r=Mathf.Max(r,LoopInset(1)*Screen.width);
+            b=Mathf.Max(b,LoopInset(2)*Screen.height);
+            t=Mathf.Max(t,LoopInset(3)*Screen.height);
+#endif
+            safe=(field.Rotated ? Mathf.Max(t,b) : Mathf.Max(l,r))/scale+14;
+            bottom=Mathf.Max(14,(field.Rotated ? l : b)/scale+6);
+            if (!resized) return;
+            view.orthographicSize=field.HalfHeight;
+            view.transform.rotation=Quaternion.Euler(0,0,field.Rotated?90:0);
+            ReleaseControls();
+            if(run!=null && scenery.activeSelf) Render(true);
         }
         int Stars(int level) => PlayerPrefs.GetInt("loop.stars."+level,0);
         void SetStars(int level,int n) => PlayerPrefs.SetInt("loop.stars."+level,Mathf.Max(Stars(level),n));
@@ -104,10 +122,14 @@ namespace Loop.Campaign
         void Switch(Page target)
         {
             page=target;
-            leftId=rightId=lightId=-1;
-            Sound("stopLampFeedback");
+            ReleaseControls();
             Sound("setFocusGain",target==Page.Pause?.18f:1);
             if(page==Page.Home || page==Page.Levels) scenery.SetActive(false);
+        }
+        void ReleaseControls()
+        {
+            leftId=rightId=-1;
+            if(drag.Active) { drag.Cancel(); Sound("stopLampFeedback"); }
         }
         void Note(string label) { notice=label; noticeUntil=run.Time+2.6f; }
 
@@ -127,11 +149,19 @@ namespace Loop.Campaign
                 case Key.Right: rightId=id; break;
                 case Key.Jump: run.Jump(); break;
                 case Key.Cat:
-                    Note(run.Command()?T("Пуши помогает","Pushi is helping"):T("Сначала освети мост","Light the bridge first"));
+                    if(run.Command()) Note(T("Пуши помогает","Pushi is helping"));
+                    else if(run.Time<run.AnchorReady) Note(T("Пуши восстанавливает силы","Pushi is recharging"));
+                    else Note(T("Подойди к светящемуся мосту","Move closer to a glowing bridge"));
                     break;
-                case Key.Focus: focusLamp=!focusLamp; break;
+                case Key.Focus: if(!drag.Active) focusLamp=!focusLamp; break;
                 case Key.Hint:
-                    if(!run.Help()) Note(T("Иди к порталу","Walk to the portal"));
+                    if(drag.Active) break;
+                    if(run.Phase==3 && !run.Switches[1].Done)
+                    {
+                        run.Help();
+                        Note(T("Прыгни над золотыми стрелками","Jump over the gold arrows"));
+                    }
+                    else if(!run.Help()) Note(T("Иди к порталу","Walk to the portal"));
                     else Note(T("Дождись свечения и переходи","Wait for the light, then cross"));
                     break;
                 case Key.Language:
@@ -143,29 +173,25 @@ namespace Loop.Campaign
         }
         void Pointer(int id, Vector2 pixel, bool down, bool end, bool canceled=false)
         {
-            Vector2 p=new Vector2(pixel.x/scale,(Screen.height-pixel.y)/scale);
+            Vector2 p=new Vector2(field.TouchX(pixel.x,pixel.y),field.TouchY(pixel.x,pixel.y));
             if(down)
             {
                 for(int i=0;i<buttonCount;i++) if(buttons[i].box.Contains(p))
                 {
                     Press(buttons[i],id); return;
                 }
-                if(page==Page.Playing && lightId<0 && Vector2.Distance(p,new Vector2(run.LightX-offset,run.LightY))<=46)
-                {
-                    lightId=id; Sound("beginLampFeedback");
-                }
+                if(page==Page.Playing && drag.Begin(id,run,offset,p.x,p.y)) Sound("beginLampFeedback");
             }
-            if(id==lightId && !canceled && page==Page.Playing) run.MoveLight(p.x+offset,p.y);
+            if(!canceled && page==Page.Playing) drag.Move(id,run,offset,p.x,p.y);
             if(!end) return;
             if(id==leftId) leftId=-1;
             if(id==rightId) rightId=-1;
-            if(id==lightId) { lightId=-1; Sound("stopLampFeedback"); }
+            if(drag.Owns(id)) { drag.Cancel(); Sound("stopLampFeedback"); }
         }
 
         void Update()
         {
             Measure();
-            if(Screen.height>Screen.width) { PauseIfNeeded(); return; }
             buttonCount=0; Layout();
             Page previous=page;
             for(int i=0;i<Input.touchCount && page==previous;i++)
@@ -184,7 +210,7 @@ namespace Loop.Campaign
             if(page==Page.Home && Input.GetKeyDown(KeyCode.Return)) Load(save.HighestUnlocked);
             if(page!=Page.Playing) return;
             if(Input.GetKeyDown(KeyCode.R)) { Load(run.Stage.id-1); return; }
-            if(Input.GetKeyDown(KeyCode.L)) focusLamp=!focusLamp;
+            if(Input.GetKeyDown(KeyCode.L) && !drag.Active) focusLamp=!focusLamp;
             if(Input.GetKeyDown(KeyCode.E)) Press(new Button{key=Key.Cat},Mouse);
             if(Input.GetKeyDown(KeyCode.H)) Press(new Button{key=Key.Hint},Mouse);
             if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.UpArrow)) run.Jump();
@@ -200,7 +226,7 @@ namespace Loop.Campaign
                 PlayerPrefs.SetInt("loop.cat",1); PlayerPrefs.Save();
                 Note(T("Пуши может удержать движущийся мост","Pushi can hold a moving bridge"));
             }
-            else if(falls!=run.Falls) { focusLamp=false; Note(T("Возвращение","Try again")); }
+            else if(falls!=run.Falls) { ReleaseControls(); focusLamp=false; Note(T("Возвращение","Try again")); }
             else if(run.Crossed!=old) Note(T("Точка сохранения","Checkpoint"));
             Render(falls!=run.Falls);
             if(run.Won)
@@ -211,12 +237,16 @@ namespace Loop.Campaign
         }
         void Render(bool snap)
         {
-            float max=run.Stage.world.width-width;
-            float target=max<0?max*.5f:Mathf.Clamp((focusLamp?run.LightX:run.X)-width*.5f,0,max);
+            float target=field.Center(focusLamp?run.LightX:run.X,run.Stage.world.width);
             if(snap) offset=target;
-            else if(lightId<0) offset=Mathf.Lerp(offset,target,1-Mathf.Exp(-10*Time.deltaTime));
+            else if(drag.Active)
+            {
+                offset=drag.Scroll(run,offset,width,Time.deltaTime);
+                if(run.Crossed<run.Bridges.Length) Sound("updateLampFeedback",run.Bridges[run.Crossed].Coverage);
+            }
+            else offset=Mathf.Lerp(offset,target,1-Mathf.Exp(-10*Time.deltaTime));
             view.transform.position=new Vector3((offset+width/2)*.01f,-3,-10);
-            world.Draw(run,offset,width);
+            world.Draw(run,offset,width,drag.Active);
         }
 
         void PauseIfNeeded() { if(page==Page.Playing) Switch(Page.Pause); }
@@ -249,14 +279,10 @@ namespace Loop.Campaign
             if(Event.current.type!=EventType.Repaint || scale<=0) return;
             if(style==null) style=new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, font=font, wordWrap=true };
             Matrix4x4 old=GUI.matrix;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            GUI.matrix=Matrix4x4.TRS(field.Rotated ? new Vector3(Screen.width,0,0) : Vector3.zero,
+                Quaternion.Euler(0,0,field.Rotated?90:0),new Vector3(scale,scale,1));
             drawing=true;
-            if(Screen.height>Screen.width)
-            {
-                Paint(new Rect(0,0,width,600),Ink,0);
-                Label(new Rect(10,230,width-20,140),T("Поверни телефон","Rotate your phone"),25,Ice);
-            }
-            else Layout();
+            Layout();
             drawing=false; GUI.matrix=old;
         }
         void Layout()
@@ -298,7 +324,10 @@ namespace Loop.Campaign
             if(page==Page.Playing)
             {
                 Btn(Key.Hint,new Rect(safe,14,136,54),T("Подсказка","Hint"));
-                Btn(Key.Focus,new Rect(safe+146,14,110,54),focusLamp?T("Арзон","Arzon"):T("Свет","Light"));
+                bool offLeft=run.LightX-offset < 28, offRight=run.LightX-offset > width-28;
+                string lampLabel=(offLeft?"‹  ":"")+T("Свет","Light")+(offRight?"  ›":"");
+                Btn(Key.Focus,new Rect(safe+146,14,110,54),focusLamp?T("Арзон","Arzon"):lampLabel,
+                    !focusLamp && (offLeft || offRight) && run.Crossed<run.Bridges.Length);
                 Btn(Key.Pause,new Rect(width-safe-104,14,104,54),T("Пауза","Pause"));
                 var stage=run.Stage;
                 string heading=stage.id.ToString("00")+"    "+(english?stage.en:stage.ru).title+"    "+run.Crossed+"/"+run.Bridges.Length;
@@ -307,13 +336,19 @@ namespace Loop.Campaign
                 Btn(Key.Left,new Rect(safe,y,84,84),"‹");
                 Btn(Key.Right,new Rect(safe+96,y,84,84),"›");
                 Btn(Key.Jump,new Rect(width-safe-116,y,116,84),T("Прыжок","Jump"));
-                if(run.HasCat) Btn(Key.Cat,new Rect(width-safe-224,y,98,84),T("Пуши","Pushi"),run.Time<run.AnchorReady);
+                if(run.HasCat)
+                {
+                    float cooldown=run.AnchorReady-run.Time;
+                    string label=cooldown>0 ? Mathf.CeilToInt(cooldown)+T(" с"," s") : T("Пуши","Pushi");
+                    Btn(Key.Cat,new Rect(width-safe-224,y,98,84),label,cooldown<=0);
+                }
                 string msg=null;
-                if(run.Time<noticeUntil) msg=notice;
+                if(run.Phase==3 && !run.Switches[1].Done)
+                    msg=run.Switches[1].Gate.Open ? T("Прыгни над золотыми стрелками","Jump over the gold arrows")
+                        : T("Удержи тень на втором сенсоре","Hold the shadow on the second sensor");
+                else if(run.Time<noticeUntil) msg=notice;
                 else if(stage.id==1 && run.Crossed==0)
                     msg=run.Bridges[0].Solid?T("Мост готов. Иди вправо","Bridge ready. Move right"):T("Перетащи золотой шар влево","Drag the golden orb left");
-                else if(run.Phase==3 && !run.Switches[1].Done)
-                    msg=T("Удержи луч и прыгни у ворот","Hold the beam and jump at the gate");
                 else if(run.Time<4) msg=(english?stage.en:stage.ru).description;
                 if(msg!=null)
                 {

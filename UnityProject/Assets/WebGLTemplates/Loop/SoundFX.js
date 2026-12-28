@@ -50,9 +50,11 @@ export class SoundFX {
     this.lastStepAt = 0;
     this.focusGain = 1;
     this.masterVolume = 0.24;
-    this.onVisibilityChange = () => this.setFocusGain(document.hidden ? 0 : 1);
-    this.onWindowBlur = () => this.setFocusGain(0);
-    this.onWindowFocus = () => this.setFocusGain(document.hidden ? 0 : 1);
+    this.gameGain = 1;
+    this.blurred = false;
+    this.onVisibilityChange = () => this.refreshFocus();
+    this.onWindowBlur = () => { this.blurred = true; this.refreshFocus(); };
+    this.onWindowFocus = () => { this.blurred = false; this.refreshFocus(); };
     // Browsers create AudioContext in a suspended state until a user gesture.
     // Retry on real input and remove the listeners only after audio is running.
     this.unlockHandler = async () => {
@@ -91,7 +93,9 @@ export class SoundFX {
   async unlock() {
     const context = this.ensureContext();
     if (!context) return false;
-    if (context.state === "suspended") await context.resume();
+    if (context.state === "suspended" || context.state === "interrupted") {
+      try { await context.resume(); } catch { return false; }
+    }
     if (context.state !== "running") return false;
     this.applyMasterGain(0.12);
     this.startAmbient();
@@ -108,9 +112,19 @@ export class SoundFX {
   }
 
   setFocusGain(value) {
-    this.focusGain = value ? 1 : 0.0001;
+    this.gameGain = Math.max(0,Math.min(1,Number(value)||0));
+    this.refreshFocus();
+  }
+
+  refreshFocus() {
+    this.focusGain = this.blurred || document.hidden ? 0 : this.gameGain;
     this.applyMasterGain(0.12);
-    if (!value && this.lampVoice) this.stopLampFeedback();
+    if (!this.focusGain && this.lampVoice) this.stopLampFeedback();
+    if (this.focusGain && ["interrupted","suspended"].includes(this.context?.state)) {
+      window.addEventListener("pointerdown", this.unlockHandler, { passive: true });
+      window.addEventListener("keydown", this.unlockHandler);
+      window.addEventListener("touchstart", this.unlockHandler, { passive: true });
+    }
   }
 
   setMuted(value) {

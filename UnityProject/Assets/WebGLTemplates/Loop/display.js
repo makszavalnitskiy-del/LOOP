@@ -1,8 +1,14 @@
-// CSS sizes are independent of the WebGL framebuffer. Keep the vertical field of view.
+// The game rotates inside the frame in portrait. Keep the short side at 1080.
 export function pixels(w, h) {
-  const ratio = Math.max(0.25, w / Math.max(1, h));
-  const height = Math.min(1080, Math.floor(3840 / ratio));
-  return [Math.max(1, Math.round(height * ratio)), Math.max(1, height)];
+  w = Math.max(1,w);
+  h = Math.max(1,h);
+  const scale = Math.min(1080/Math.min(w,h),3840/Math.max(w,h));
+  return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
+}
+export function insets(style,w,h) {
+  const amount = (css, size) => Math.min(.25,Math.max(0,parseFloat(css)||0)/Math.max(size,1));
+  return [amount(style.paddingLeft,w),amount(style.paddingRight,w),
+    amount(style.paddingBottom,h),amount(style.paddingTop,h)];
 }
 export function legacy(storage) {
   const progress = {unlocked: 1, stars: {}};

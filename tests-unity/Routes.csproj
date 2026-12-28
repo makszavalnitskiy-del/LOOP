@@ -5,6 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../UnityProject/Assets/Scripts/Campaign/Campaign.cs" Link="Campaign.cs" />
+    <Compile Include="../UnityProject/Assets/Scripts/Campaign/Playfield.cs" Link="Playfield.cs" />
+    <Compile Include="../UnityProject/Assets/Editor/WebFiles.cs" Link="WebFiles.cs" />
+    <None Include="../UnityProject/Assets/WebGLTemplates/Loop/index.html" Link="template.html" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../UnityProject/Assets/Resources/Loop/Campaign.json" Link="Campaign.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
