@@ -20,7 +20,6 @@ button{font:inherit;margin:18px auto;padding:14px 28px;border:none;border-radius
 <canvas id="loop" tabindex="0" width="1920" height="1080" aria-label="LOOP"></canvas>
 <div id="safe"></div>
 <main><b>LOOP</b><p role="status">Последний цикл</p><progress max="1" value="0"></progress><button hidden>Повторить</button></main>
-<script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script type="module">
 import {pixels,legacy,insets} from "./display.js";
 import {SoundFX} from "./SoundFX.js";
@@ -41,7 +40,7 @@ function resize(){
   else { canvas.width=w; canvas.height=h; }
 }
 resize();
-new ResizeObserver(resize).observe(canvas);
+if (typeof ResizeObserver === "function") new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize",resize);
 window.addEventListener("pageshow",resize);
 window.visualViewport?.addEventListener("resize",resize);
@@ -55,18 +54,48 @@ try {
     else if(["playBridge","playDeath","playCrystal","playJump","playTeleport","playFinale","playBridgeLock","startAmbient","beginLampFeedback","stopLampFeedback"].includes(name)) fx[name]();
   };
 } catch (error) { console.warn(error); }
-try {
-  instance=await createUnityInstance(canvas,{
-    dataUrl:"Build/{{{ DATA_FILENAME }}}",
-    frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
-    codeUrl:"Build/{{{ CODE_FILENAME }}}",
-    streamingAssetsUrl:"StreamingAssets",companyName:"LOOP",productName:"LOOP",productVersion:"2.0",
-    matchWebGLToCanvasSize:false, devicePixelRatio:1
-  },value=>{
-    progress.value=value;
-    status.textContent="Загрузка игры · "+Math.round(value*100)+"%";
+function supportsWebGL2(){
+  try {
+    const gl=document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadUnity(){
+  return new Promise((resolve,reject)=>{
+    const loader=document.createElement("script");
+    loader.src="Build/{{{ LOADER_FILENAME }}}";
+    loader.addEventListener("load",()=>{
+      if (typeof window.createUnityInstance === "function") resolve(window.createUnityInstance);
+      else reject(new Error("Unity loader did not initialize"));
+    },{once:true});
+    loader.addEventListener("error",()=>reject(new Error("Unity loader could not be downloaded")),{once:true});
+    document.head.append(loader);
   });
-  resize();document.querySelector("main").remove();canvas.focus();
+}
+try {
+  if (!supportsWebGL2()) {
+    status.textContent="Этому браузеру недоступен WebGL 2. Обнови браузер или попробуй открыть игру на другом устройстве.";
+    progress.hidden=true;
+  } else {
+    const createUnityInstance=await loadUnity();
+    instance=await createUnityInstance(canvas,{
+      dataUrl:"Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl:"Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl:"StreamingAssets",companyName:"LOOP",productName:"LOOP",productVersion:"2.0",
+      matchWebGLToCanvasSize:false, devicePixelRatio:1
+    },value=>{
+      progress.value=value;
+      status.textContent="Загрузка игры · "+Math.round(value*100)+"%";
+    });
+    resize();
+    document.querySelector("main").remove();
+    canvas.focus({preventScroll:true});
+  }
 } catch(error) {
   status.textContent="Не удалось загрузить игру. Проверь соединение.";
   progress.hidden=true;retry.hidden=false;

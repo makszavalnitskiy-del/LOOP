@@ -67,34 +67,58 @@ console.log("Pause volume, background silence, focus recovery and mute passed.")
 // loading, orientation changes and failure recovery without running Unity.
 const html = fs.readFileSync(new URL("index.html",root),"utf8");
 const init = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*$/gm,"");
-for (const fail of [false,true]) {
+for (const mode of ["success","export-failed","loader-offline","missing-factory","no-webgl","no-resize-observer"]) {
+  const ok = mode === "success" || mode === "no-resize-observer";
   const ui = Object.fromEntries(["canvas", "#safe", "main p", "progress","button","main"].map(key=>[key,new EventTarget()]));
   const canvas = Object.assign(ui.canvas,{clientWidth:414,clientHeight:896});
-  let ready=false,focused=false,reload=false,error=null;
+  let ready=false,focused=false,reload=false,error=null,loaderRequested=false;
   ui.main.remove=()=>{ ready=true; };
-  canvas.focus=()=>{ focused=true; };
+  canvas.focus=options=>{ assert.equal(options.preventScroll,true); focused=true; };
   ui.button.hidden=true;
   const host=new EventTarget();
+  if (mode!=="missing-factory") host.createUnityInstance=async (el,config,progress)=>{
+    assert.equal(el,canvas);
+    assert.equal(config.matchWebGLToCanvasSize,false);
+    assert.equal(config.codeUrl,"Build/{{{ CODE_FILENAME }}}");
+    progress(.53);
+    if(mode==="export-failed") throw Error("offline");
+    return {Module:{setCanvasSize(w,h){canvas.width=w;canvas.height=h;}}};
+  };
+  const doc={
+    querySelector:s=>ui[s],
+    createElement(tag){
+      if(tag==="canvas") return {getContext:type=>{
+        assert.equal(type,"webgl2");
+        return mode==="no-webgl" ? null : {getExtension:()=>null};
+      }};
+      assert.equal(tag,"script");
+      return new EventTarget();
+    },
+    head:{append(loader){
+      assert.equal(loader.src,"Build/{{{ LOADER_FILENAME }}}");
+      loaderRequested=true;
+      loader.dispatchEvent(new Event(mode==="loader-offline" ? "error" : "load"));
+    }}
+  };
   const context={
-    pixels,legacy,insets,SoundFX,window:host,document:{querySelector:s=>ui[s]},
-    ResizeObserver:class { observe(){} }, getComputedStyle:()=>({paddingTop:"44px"}),
-    location:{reload(){reload=true;}}, console:{error:e=>{error=e;}, warn:console.warn},
-    async createUnityInstance(el,config,progress) {
-      assert.equal(el,canvas);
-      assert.equal(config.matchWebGLToCanvasSize,false);
-      assert.equal(config.codeUrl,"Build/{{{ CODE_FILENAME }}}");
-      progress(.53);
-      if(fail) throw Error("offline");
-      return {Module:{setCanvasSize(w,h){canvas.width=w;canvas.height=h;}}};
-    }
+    pixels,legacy,insets,SoundFX,window:host,document:doc,
+    ResizeObserver:mode==="no-resize-observer" ? undefined : class { observe(){} },
+    getComputedStyle:()=>({paddingTop:"44px"}),
+    location:{reload(){reload=true;}}, console:{error:e=>{error=e;}, warn:console.warn}
   };
   await vm.runInNewContext("(async()=>{"+init+"})()",context);
   assert.deepEqual([canvas.width,canvas.height],[1080,2337]);
-  assert.equal(ready,!fail);
-  assert.equal(focused,!fail);
-  assert.equal(ui.progress.value,.53);
-  if(fail) {
-    assert.equal(error?.message,"offline");
+  assert.equal(ready,ok);
+  assert.equal(focused,ok);
+  assert.equal(loaderRequested,mode!=="no-webgl");
+  assert.equal(ui.progress.value,ok || mode==="export-failed" ? .53 : undefined);
+  if(mode==="no-webgl") {
+    assert.match(ui["main p"].textContent,/WebGL 2/);
+    assert.equal(ui.progress.hidden,true);
+    assert.equal(ui.button.hidden,true);
+    assert.equal(error,null);
+  } else if(!ok) {
+    assert.match(error?.message,/offline|could not be downloaded|did not initialize/);
     assert.equal(ui.button.hidden,false);
     ui.button.dispatchEvent(new Event("click"));
     assert.equal(reload,true);
@@ -105,4 +129,4 @@ for (const fail of [false,true]) {
     assert.deepEqual([canvas.width,canvas.height],[2337,1080]);
   }
 }
-console.log("Web template loading, resize and retry callbacks passed.");
+console.log("Web template loading, WebGL detection, offline retry and resize callbacks passed.");
