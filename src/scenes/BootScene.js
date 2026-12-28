@@ -133,6 +133,16 @@ export class BootScene extends Phaser.Scene {
   }
 
   drawArzonFallback(g) {
+    // Keep arms readable even if the premium SVG fails to load.
+    g.fillStyle(0x2868c8, 1);
+    g.fillEllipse(31, 78, 20, 42);
+    g.fillEllipse(97, 78, 20, 42);
+    g.fillStyle(0x5bdcff, 1);
+    g.fillEllipse(29, 91, 15, 27);
+    g.fillEllipse(99, 91, 15, 27);
+    g.fillStyle(0x91f4ff, 1);
+    g.fillCircle(27, 105, 8);
+    g.fillCircle(101, 105, 8);
     g.fillStyle(0x397fff, 0.2); g.fillCircle(64, 68, 52);
     g.fillStyle(0x5bdcff, 0.95); g.fillEllipse(64, 68, 62, 82);
     g.fillStyle(0x91f4ff, 0.95); g.fillEllipse(64, 48, 34, 52);
