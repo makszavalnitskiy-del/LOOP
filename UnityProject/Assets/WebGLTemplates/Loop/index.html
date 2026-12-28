@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070c22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LOOP · Последний цикл</title>
+<style>
+html,body,canvas,main{width:100%;height:100%;margin:0;overflow:hidden;background:#070c22;color:white}
+body{height:100dvh;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none;outline:0;-webkit-touch-callout:none}
+#safe{position:absolute;visibility:hidden;pointer-events:none;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:700 15px system-ui;background:radial-gradient(ellipse at 50% 30%,#222c68,transparent 70%),#070c22}
+b{font:800 min(17vw,12vh) system-ui;letter-spacing:.2em;color:#cefaff;text-shadow:0 0 42px #47bcdf}
+progress{width:100%;height:6px;accent-color:#66e8f7}
+button{font:inherit;margin:18px auto;padding:14px 28px;border:none;border-radius:12px;background:#a7efff;color:#070c22}
+</style></head>
+<body>
+<canvas id="loop" tabindex="0" width="1920" height="1080" aria-label="LOOP"></canvas>
+<div id="safe"></div>
+<main><b>LOOP</b><p role="status">Последний цикл</p><progress max="1" value="0"></progress><button hidden>Повторить</button></main>
+<script type="module">
+import {pixels,legacy,insets} from "./display.js";
+import {SoundFX} from "./SoundFX.js";
+const canvas=document.querySelector("canvas");
+const safe=document.querySelector("#safe");
+const status=document.querySelector("main p");
+const progress=document.querySelector("progress");
+const retry=document.querySelector("button");
+retry.addEventListener("click",()=>location.reload());
+let instance;
+function resize(){
+  const {clientWidth:width,clientHeight:height}=canvas;
+  if(!width || !height) return;
+  window.loopInsets=insets(getComputedStyle(safe),width,height);
+  const [w,h]=pixels(width,height);
+  if (canvas.width===w && canvas.height===h) return;
+  if (instance?.Module?.setCanvasSize) instance.Module.setCanvasSize(w,h);
+  else { canvas.width=w; canvas.height=h; }
+}
+resize();
+if (typeof ResizeObserver === "function") new ResizeObserver(resize).observe(canvas);
+window.addEventListener("resize",resize);
+window.addEventListener("pageshow",resize);
+window.visualViewport?.addEventListener("resize",resize);
+canvas.addEventListener("contextmenu",event=>event.preventDefault());
+try { window.loopSave=legacy(localStorage); } catch {}
+try {
+  const fx=new SoundFX();
+  window.loopAudio=(name,v)=>{
+    if (name==="setMuted") fx.setMuted(Boolean(v));
+    else if(name==="setLevelAtmosphere" || name==="setFocusGain" || name==="updateLampFeedback") fx[name](v);
+    else if(["playBridge","playDeath","playCrystal","playJump","playTeleport","playFinale","playBridgeLock","startAmbient","beginLampFeedback","stopLampFeedback"].includes(name)) fx[name]();
+  };
+} catch (error) { console.warn(error); }
+function supportsWebGL2(){
+  try {
+    const gl=document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadUnity(){
+  return new Promise((resolve,reject)=>{
+    const loader=document.createElement("script");
+    loader.src="Build/{{{ LOADER_FILENAME }}}";
+    loader.addEventListener("load",()=>{
+      if (typeof window.createUnityInstance === "function") resolve(window.createUnityInstance);
+      else reject(new Error("Unity loader did not initialize"));
+    },{once:true});
+    loader.addEventListener("error",()=>reject(new Error("Unity loader could not be downloaded")),{once:true});
+    document.head.append(loader);
+  });
+}
+try {
+  if (!supportsWebGL2()) {
+    status.textContent="Этому браузеру недоступен WebGL 2. Обнови браузер или попробуй открыть игру на другом устройстве.";
+    progress.hidden=true;
+  } else {
+    const createUnityInstance=await loadUnity();
+    instance=await createUnityInstance(canvas,{
+      dataUrl:"Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl:"Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl:"StreamingAssets",companyName:"LOOP",productName:"LOOP",productVersion:"2.0",
+      matchWebGLToCanvasSize:false, devicePixelRatio:1
+    },value=>{
+      progress.value=value;
+      status.textContent="Загрузка игры · "+Math.round(value*100)+"%";
+    });
+    resize();
+    document.querySelector("main").remove();
+    canvas.focus({preventScroll:true});
+  }
+} catch(error) {
+  status.textContent="Не удалось загрузить игру. Проверь соединение.";
+  progress.hidden=true;retry.hidden=false;
+  console.error(error);
+}
+</script></body></html>

@@ -1,0 +1,29 @@
+name: Unity project static sanity
+
+on:
+  pull_request:
+    paths:
+      - "UnityProject/**"
+      - ".github/workflows/unity-static-check.yml"
+      - "scripts/check-unity-project.py"
+  push:
+    branches:
+      - unity/2-5d-rebuild-foundation
+    paths:
+      - "UnityProject/**"
+      - ".github/workflows/unity-static-check.yml"
+      - "scripts/check-unity-project.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unity-static-sanity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+      - name: Run license-free Unity structure checks
+        run: python3 scripts/check-unity-project.py

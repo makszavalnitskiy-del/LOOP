@@ -1,0 +1,80 @@
+name: Unity WebGL test build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unity/2-5d-rebuild-foundation]
+    paths:
+      - "UnityProject/**"
+      - "tests-unity/**"
+      - ".github/workflows/unity-webgl-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loop-webgl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    outputs:
+      licensed: ${{ steps.license.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Test campaign and screen sizes
+        run: |
+          dotnet run --project tests-unity/Routes.csproj
+          node tests-unity/display.mjs
+      - id: license
+        name: Check whether Unity activation is configured
+        env:
+          READY: ${{ secrets.UNITY_LICENSE != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [ "$READY" != "true" ]; then
+            echo "::warning::Unity activation is missing. WebGL build skipped."
+            echo "WebGL export requires Unity activation." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  build-webgl:
+    needs: campaign
+    if: needs.campaign.outputs.licensed == 'true'
+    name: Build LOOP for browser (Unity WebGL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          targetPlatform: WebGL
+          buildMethod: Loop.UnityGame.EditorTools.LoopWebBuild.Build
+          buildName: LOOP
+          buildsPath: build
+          allowDirtyBuild: true
+      - name: Verify the output
+        run: |
+          test -s build/WebGL/index.html
+          test -s build/WebGL/display.js
+          test -s build/WebGL/SoundFX.js
+          test -s "$(find build/WebGL/Build -name '*.wasm' -print -quit)"
+      - name: Upload browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOOP-Unity-WebGL
+          path: build/WebGL
+          if-no-files-found: error
+          retention-days: 14

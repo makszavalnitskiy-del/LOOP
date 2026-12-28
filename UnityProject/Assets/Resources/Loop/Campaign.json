@@ -1,0 +1,3164 @@
+{
+  "levels": [
+    {
+      "id": 1,
+      "chapter": 1,
+      "parTimeSec": 49,
+      "world": {
+        "width": 1600,
+        "height": 600,
+        "background": 592155,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 400,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 620,
+          "y": 496,
+          "width": 980,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 400,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 280,
+          "y": 360,
+          "width": 120,
+          "height": 60,
+          "color": 7990015,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "gapId": "first-gap",
+          "x": 70,
+          "y": 156
+        }
+      ],
+      "portal": {
+        "x": 1450,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 180,
+        "y": 200
+      },
+      "lampBounds": {
+        "minX": 70,
+        "maxX": 360,
+        "minY": 100,
+        "maxY": 330
+      },
+      "playerStart": {
+        "x": 100,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Первый свет",
+        "subtitle": "Пробуждение",
+        "description": "Научись направлять свет и превращать тень в мост.",
+        "lore": "В темноте вспыхнул маленький огонёк. Арзон проснулся среди руин и услышал зов далёкого света.",
+        "texts": [
+          "Передвинь лампу",
+          "Найди положение, в котором тень соединит берега",
+          "Путь открыт"
+        ]
+      },
+      "en": {
+        "title": "First Light",
+        "subtitle": "Awakening",
+        "description": "Learn to direct the light and turn a shadow into a bridge.",
+        "lore": "A tiny flame flickered in the dark. Arzon awoke among the ruins and heard a distant call.",
+        "texts": [
+          "Move the lamp",
+          "Find a position where the shadow joins both banks",
+          "The path is open"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "chapter": 1,
+      "parTimeSec": 53,
+      "world": {
+        "width": 1900,
+        "height": 600,
+        "background": 657952,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 340,
+          "height": 104
+        },
+        {
+          "id": "middle-ground",
+          "x": 550,
+          "y": 496,
+          "width": 210,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 980,
+          "y": 496,
+          "width": 920,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 340,
+          "y": 496,
+          "width": 210,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 760,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 230,
+          "y": 350,
+          "width": 110,
+          "height": 66,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 650,
+          "y": 335,
+          "width": 110,
+          "height": 72,
+          "color": 12684543,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "barrier-1",
+          "type": "barrier",
+          "x": 420,
+          "y": 300,
+          "width": 28,
+          "height": 196,
+          "color": 10120447,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 250,
+            "max": 385,
+            "speed": 58,
+            "start": 300,
+            "direction": 1
+          }
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 65,
+          "y": 160,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 259,
+          "y": 90,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1740,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 125,
+        "y": 190
+      },
+      "lampBounds": {
+        "minX": 65,
+        "maxX": 700,
+        "minY": 90,
+        "maxY": 330
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Двойное преломление",
+        "subtitle": "Два кристалла — два моста",
+        "description": "Создай два моста по очереди и не теряй направление.",
+        "lore": "Два кристалла хранят один луч. В их отражении на миг появляется незнакомый силуэт.",
+        "texts": [
+          "Первый кристалл создаёт первый мост",
+          "Продвинься дальше и настрой второй",
+          "Не нужно удерживать оба моста сразу"
+        ]
+      },
+      "en": {
+        "title": "Double Refraction",
+        "subtitle": "Two Crystals, Two Bridges",
+        "description": "Create two bridges in sequence and keep your bearings.",
+        "lore": "Two crystals hold a single ray. For a moment, a strange silhouette appears in their reflection.",
+        "texts": [
+          "The first crystal creates the first bridge",
+          "Move forward and adjust the second",
+          "You do not need to hold both bridges at once"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "chapter": 1,
+      "parTimeSec": 57,
+      "world": {
+        "width": 2200,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 390,
+          "height": 104
+        },
+        {
+          "id": "middle-ground",
+          "x": 650,
+          "y": 496,
+          "width": 190,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1120,
+          "y": 496,
+          "width": 1080,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 390,
+          "y": 496,
+          "width": 260,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 840,
+          "y": 496,
+          "width": 280,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 280,
+          "y": 340,
+          "width": 130,
+          "height": 72,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 230,
+            "max": 360,
+            "speed": 34,
+            "start": 280,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 750,
+          "y": 325,
+          "width": 125,
+          "height": 82,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 285,
+            "max": 365,
+            "speed": 26,
+            "start": 325,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "barrier-1",
+          "type": "barrier",
+          "x": 500,
+          "y": 190,
+          "width": 26,
+          "height": 221,
+          "color": 10120447,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 150,
+            "max": 230,
+            "speed": 40,
+            "start": 190,
+            "direction": 1
+          }
+        },
+        {
+          "id": "barrier-2",
+          "type": "barrier",
+          "x": 1000,
+          "y": 190,
+          "width": 26,
+          "height": 206,
+          "color": 10120447,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 150,
+            "max": 230,
+            "speed": 34,
+            "start": 190,
+            "direction": -1
+          }
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 80,
+          "y": 126,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 440,
+          "y": 100,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2040,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 720,
+        "y": 120
+      },
+      "lampBounds": {
+        "minX": 80,
+        "maxX": 820,
+        "minY": 100,
+        "maxY": 300
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Живой контур",
+        "subtitle": "Движущиеся кристаллы",
+        "description": "Учитывай движение кристаллов и выбирай точный момент.",
+        "lore": "Контур меняется, словно мир вспоминает собственную форму. На камне видны следы маленьких лап.",
+        "texts": [
+          "Следи за движущимся кристаллом",
+          "Дождись подходящего положения",
+          "Перейди мост"
+        ]
+      },
+      "en": {
+        "title": "Living Circuit",
+        "subtitle": "Moving Crystals",
+        "description": "Track moving crystals and choose the right moment.",
+        "lore": "The circuit shifts as if the world remembers its shape. Tiny pawprints mark the stone.",
+        "texts": [
+          "Watch the moving crystal",
+          "Wait for the right position",
+          "Cross the bridge"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "chapter": 1,
+      "parTimeSec": 61,
+      "world": {
+        "width": 1900,
+        "height": 600,
+        "background": 723492,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 420,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 700,
+          "y": 496,
+          "width": 1200,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "resonance-gap",
+          "bridgeId": "bridge-1",
+          "x": 420,
+          "y": 496,
+          "width": 280,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "bridge-crystal",
+          "type": "crystal",
+          "x": 310,
+          "y": 345,
+          "width": 150,
+          "height": 70,
+          "color": 7858943,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "resonance-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "laser-barrier",
+          "type": "barrier",
+          "x": 1050,
+          "y": 390,
+          "width": 24,
+          "height": 210,
+          "color": 16732120,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "sensor-lock"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "sensor-lock",
+          "type": "shadow-sensor",
+          "x": 636,
+          "y": 398,
+          "width": 58,
+          "height": 58,
+          "requiredHold": 1200,
+          "targetObstacleId": "laser-barrier",
+          "color": 10322943
+        }
+      ],
+      "hints": [
+        {
+          "x": 65,
+          "y": 97,
+          "action": "charge-sensor",
+          "sensorId": "sensor-lock",
+          "crystalId": "bridge-crystal"
+        },
+        {
+          "x": 65,
+          "y": 97,
+          "gapId": "resonance-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1740,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 65,
+        "y": 95
+      },
+      "lampBounds": {
+        "minX": 65,
+        "maxX": 390,
+        "minY": 95,
+        "maxY": 330
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Резонанс",
+        "subtitle": "Теневой сенсор",
+        "description": "Заряди сенсор тенью, чтобы отключить лазерный барьер.",
+        "lore": "Свет услышал тишину. За дверью кто-то отвечает едва заметным эхом.",
+        "texts": [
+          "Накрой сенсор тенью",
+          "Удерживай её одну секунду",
+          "Барьер отключён"
+        ]
+      },
+      "en": {
+        "title": "Resonance",
+        "subtitle": "Shadow Sensor",
+        "description": "Charge the sensor with a shadow to disable the laser barrier.",
+        "lore": "Light heard the silence. Someone answers from behind the sealed door.",
+        "texts": [
+          "Cover the sensor with a shadow",
+          "Hold it for one second",
+          "The barrier is disabled"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "chapter": 1,
+      "parTimeSec": 65,
+      "world": {
+        "width": 2300,
+        "height": 600,
+        "background": 789031,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 350,
+          "height": 104
+        },
+        {
+          "id": "middle-ground",
+          "x": 590,
+          "y": 496,
+          "width": 190,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1080,
+          "y": 496,
+          "width": 1220,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 350,
+          "y": 496,
+          "width": 240,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 780,
+          "y": 496,
+          "width": 300,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-static",
+          "type": "crystal",
+          "x": 250,
+          "y": 335,
+          "width": 120,
+          "height": 70,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-orbit",
+          "type": "crystal",
+          "x": 840,
+          "y": 315,
+          "width": 200,
+          "height": 72,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 275,
+            "max": 375,
+            "speed": 68,
+            "start": 315,
+            "direction": 1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 70,
+          "y": 117,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 918,
+          "y": 85,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2140,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 70,
+        "y": 85
+      },
+      "lampBounds": {
+        "minX": 70,
+        "maxX": 980,
+        "minY": 85,
+        "maxY": 335
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Каскад теней",
+        "subtitle": "Цепочка мостов",
+        "description": "Преодолей два разрыва и следи за патрулирующими кристаллами.",
+        "lore": "Каждая тень продолжает предыдущую. Незнакомый знак на стене указывает дальше.",
+        "texts": [
+          "Настрой первый мост",
+          "Избегай патруля",
+          "Перенастрой лампу у второго разрыва"
+        ]
+      },
+      "en": {
+        "title": "Cascade of Shadows",
+        "subtitle": "A Chain of Bridges",
+        "description": "Cross two gaps and watch the patrolling crystals.",
+        "lore": "Every shadow follows the last, but none of them waits forever.",
+        "texts": [
+          "Set the first bridge",
+          "Avoid the patrol",
+          "Adjust the lamp at the second gap"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "chapter": 2,
+      "parTimeSec": 69,
+      "world": {
+        "width": 2600,
+        "height": 600,
+        "background": 854570,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 390,
+          "height": 104
+        },
+        {
+          "id": "middle-ground",
+          "x": 760,
+          "y": 496,
+          "width": 170,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1260,
+          "y": 496,
+          "width": 1340,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 390,
+          "y": 496,
+          "width": 370,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 930,
+          "y": 496,
+          "width": 330,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-static",
+          "type": "crystal",
+          "x": 320,
+          "y": 330,
+          "width": 220,
+          "height": 74,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-patrol",
+          "type": "crystal",
+          "x": 700,
+          "y": 310,
+          "width": 220,
+          "height": 76,
+          "color": 13667583,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 680,
+            "max": 760,
+            "speed": 92,
+            "start": 700,
+            "direction": 1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "final-laser",
+          "type": "barrier",
+          "x": 1510,
+          "y": 390,
+          "width": 26,
+          "height": 210,
+          "color": 16732120,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "final-sensor"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "final-sensor",
+          "type": "shadow-sensor",
+          "x": 288,
+          "y": 406,
+          "width": 64,
+          "height": 64,
+          "requiredHold": 1500,
+          "targetObstacleId": "final-laser",
+          "color": 10322943
+        }
+      ],
+      "hints": [
+        {
+          "x": 95,
+          "y": 105,
+          "action": "charge-sensor",
+          "sensorId": "final-sensor",
+          "crystalId": "crystal-static"
+        },
+        {
+          "x": 95,
+          "y": 105,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 113,
+          "y": 105,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2440,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 100,
+        "y": 210
+      },
+      "lampBounds": {
+        "minX": 95,
+        "maxX": 335,
+        "minY": 105,
+        "maxY": 270
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Последний цикл",
+        "subtitle": "Испытание света",
+        "description": "Объедини сенсор, ограниченную лампу и движущиеся кристаллы.",
+        "lore": "Арзон проходит через зал забытых огней. Впереди его ждёт источник странного зова.",
+        "texts": [
+          "Найди угол для сенсора",
+          "Открой барьер",
+          "Собери мост и достигни портала"
+        ]
+      },
+      "en": {
+        "title": "The Last Cycle",
+        "subtitle": "Trial of Light",
+        "description": "Combine a sensor, restricted lamp movement and moving crystals.",
+        "lore": "Arzon crosses the hall of forgotten lights. The source of the strange call lies ahead.",
+        "texts": [
+          "Find the sensor angle",
+          "Open the barrier",
+          "Form the bridge and reach the portal"
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "chapter": 2,
+      "parTimeSec": 42,
+      "world": {
+        "width": 1220,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 380,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 570,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 380,
+          "y": 496,
+          "width": 190,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 277,
+          "y": 330,
+          "width": 132,
+          "height": 74,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "gapId": "first-gap",
+          "x": 55,
+          "y": 82
+        }
+      ],
+      "portal": {
+        "x": 1070,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 171,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1110,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Отголосок",
+        "subtitle": "Узкий проход",
+        "description": "Пройди через узкий разрыв, не задев движущийся свет.",
+        "lore": "За первой дверью эхо повторило имя Арзона.",
+        "texts": [
+          "Оцени ширину разрыва",
+          "Подстрой лампу",
+          "Иди осторожно"
+        ]
+      },
+      "en": {
+        "title": "Echo",
+        "subtitle": "Narrow Passage",
+        "description": "Cross a narrow gap without touching the moving light.",
+        "lore": "Beyond the first door, an echo repeated Arzon's name.",
+        "texts": [
+          "Judge the gap width",
+          "Adjust the lamp",
+          "Move carefully"
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "chapter": 2,
+      "parTimeSec": 78,
+      "world": {
+        "width": 1780,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 360,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 570,
+          "y": 496,
+          "width": 330,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1130,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 360,
+          "y": 496,
+          "width": 210,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 900,
+          "y": 496,
+          "width": 230,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 259,
+          "y": 330,
+          "width": 129,
+          "height": 72.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 799,
+          "y": 330,
+          "width": 129,
+          "height": 72.5,
+          "color": 12684543,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": true
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 453,
+          "y": 82,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1630,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 119,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1670,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Слепая зона",
+        "subtitle": "Скрытый кристалл",
+        "description": "Найди кристалл в темноте и используй его проекцию.",
+        "lore": "Не всякий свет показывает то, что находится перед ним.",
+        "texts": [
+          "Найди источник преломления",
+          "Проверь границы света",
+          "Перейди мост"
+        ]
+      },
+      "en": {
+        "title": "Blind Spot",
+        "subtitle": "Hidden Crystal",
+        "description": "Find the crystal in the dark and use its projection.",
+        "lore": "Not every light reveals what stands before it.",
+        "texts": [
+          "Find the refracting source",
+          "Check the light boundary",
+          "Cross the bridge"
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "chapter": 2,
+      "parTimeSec": 55,
+      "world": {
+        "width": 1260,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 390,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 610,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 390,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 292,
+          "y": 330,
+          "width": 126,
+          "height": 71,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 295.6,
+            "max": 364.4,
+            "speed": 56,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "gapId": "first-gap",
+          "x": 55,
+          "y": 82
+        }
+      ],
+      "portal": {
+        "x": 1110,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 370,
+        "y": 190
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1150,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": false,
+      "ru": {
+        "title": "Пульс",
+        "subtitle": "Ритм препятствий",
+        "description": "Выбери момент между проходами патруля.",
+        "lore": "Мир дышит в такт невидимому сердцу.",
+        "texts": [
+          "Наблюдай за патрулём",
+          "Двигайся в безопасный момент",
+          "Не спеши"
+        ]
+      },
+      "en": {
+        "title": "Pulse",
+        "subtitle": "Obstacle Rhythm",
+        "description": "Choose your moment between patrol passes.",
+        "lore": "The world breathes to the beat of an unseen heart.",
+        "texts": [
+          "Watch the patrol",
+          "Move during a safe moment",
+          "Do not rush"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "chapter": 2,
+      "parTimeSec": 90,
+      "world": {
+        "width": 1800,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 350,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 570,
+          "y": 496,
+          "width": 320,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1150,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 350,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 890,
+          "y": 496,
+          "width": 260,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 254,
+          "y": 330,
+          "width": 123,
+          "height": 69.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 794,
+          "y": 330,
+          "width": 123,
+          "height": 69.5,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 784,
+            "max": 855,
+            "speed": 60,
+            "start": 790,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 479,
+          "y": 82,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1650,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 91,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1690,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Встреча",
+        "subtitle": "Та, что держит тень",
+        "description": "Освободи Пуши из кристалла. Нажми E или кнопку ПУШИ, чтобы она закрепила движущуюся тень на несколько секунд.",
+        "lore": "За первым мостом Арзон находит кошку, запертую в фиолетовом кристалле. Освободившись, Пуши отвечает на его свет и показывает, что умеет удерживать даже исчезающие тени.",
+        "texts": [
+          "Настрой первый мост",
+          "Подойди к фиолетовому кристаллу",
+          "Позови Пуши — она удержит второй мост"
+        ]
+      },
+      "en": {
+        "title": "The Meeting",
+        "subtitle": "She Who Holds the Shadow",
+        "description": "Free Pushi from the crystal. Press E or the PUSHI button to let her anchor a moving shadow for a few seconds.",
+        "lore": "Beyond the first bridge, Arzon finds a cat trapped inside a violet crystal. Freed by his light, Pushi answers his call and reveals her gift: holding even vanishing shadows in place.",
+        "texts": [
+          "Set the first bridge",
+          "Reach the violet crystal",
+          "Call Pushi to anchor the second bridge"
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "chapter": 3,
+      "parTimeSec": 58,
+      "world": {
+        "width": 1305,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 410,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 655,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 410,
+          "y": 496,
+          "width": 245,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 316,
+          "y": 330,
+          "width": 120,
+          "height": 68,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 293.2,
+            "max": 366.8,
+            "speed": 64,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "gapId": "first-gap",
+          "x": 55,
+          "y": 82
+        }
+      ],
+      "portal": {
+        "x": 1155,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 380,
+        "y": 170
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1195,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Маятник",
+        "subtitle": "Нестабильный свет",
+        "description": "Лампа меняет радиус — рассчитывай момент перехода.",
+        "lore": "Пуши впервые чувствует ритм движущегося кристалла. Её резонанс удерживает тень, но лишь на несколько секунд.",
+        "texts": [
+          "Следи за радиусом",
+          "Дождись устойчивой тени",
+          "Перейди разрыв"
+        ]
+      },
+      "en": {
+        "title": "Pendulum",
+        "subtitle": "Unstable Light",
+        "description": "The lamp radius changes; time your crossing.",
+        "lore": "For the first time, Pushi feels the rhythm of a moving crystal. Her resonance can hold its shadow, but only for a few seconds.",
+        "texts": [
+          "Watch the radius",
+          "Wait for a stable shadow",
+          "Cross the gap"
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "chapter": 3,
+      "parTimeSec": 96,
+      "world": {
+        "width": 1845,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 370,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 605,
+          "y": 496,
+          "width": 315,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1195,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 370,
+          "y": 496,
+          "width": 235,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 920,
+          "y": 496,
+          "width": 275,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 279,
+          "y": 330,
+          "width": 117,
+          "height": 66.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 829,
+          "y": 330,
+          "width": 117,
+          "height": 66.5,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 810,
+            "max": 885,
+            "speed": 68,
+            "start": 820,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 543,
+          "y": 82,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1695,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 87,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1735,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Смещение",
+        "subtitle": "Дрейф лампы",
+        "description": "Компенсируй дрейф источника света.",
+        "lore": "Пуши учится слышать кристаллы. Арзон меняет направление света, а она удерживает путь.",
+        "texts": [
+          "Удерживай нужную позицию",
+          "Учитывай дрейф",
+          "Проверь мост перед прыжком"
+        ]
+      },
+      "en": {
+        "title": "Displacement",
+        "subtitle": "Lamp Drift",
+        "description": "Compensate for the drifting light source.",
+        "lore": "Pushi learns to hear the crystals. Arzon redirects the light while she keeps the path from fading.",
+        "texts": [
+          "Hold the required position",
+          "Account for the drift",
+          "Check the bridge before jumping"
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "chapter": 3,
+      "parTimeSec": 50,
+      "world": {
+        "width": 1300,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 400,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 650,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 400,
+          "y": 496,
+          "width": 250,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 311,
+          "y": 330,
+          "width": 114,
+          "height": 65,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 290.8,
+            "max": 369.2,
+            "speed": 72,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "gapId": "first-gap",
+          "x": 55,
+          "y": 82
+        }
+      ],
+      "portal": {
+        "x": 1150,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 370,
+        "y": 220
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1190,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Исчезающий путь",
+        "subtitle": "Временный мост",
+        "description": "Пробеги по мосту до того, как тень рассеется.",
+        "lore": "Мост начинает исчезать. Пуши закрепляет тень, пока Арзон успевает добраться до другого берега.",
+        "texts": [
+          "Создай мост",
+          "Не задерживайся",
+          "Достигни другой стороны"
+        ]
+      },
+      "en": {
+        "title": "Vanishing Path",
+        "subtitle": "Temporary Bridge",
+        "description": "Run across before the shadow fades.",
+        "lore": "The bridge begins to vanish. Pushi anchors its shadow while Arzon races to the far bank.",
+        "texts": [
+          "Form the bridge",
+          "Keep moving",
+          "Reach the other side"
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "chapter": 3,
+      "parTimeSec": 92,
+      "world": {
+        "width": 1835,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 360,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 580,
+          "y": 496,
+          "width": 320,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1185,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 360,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 900,
+          "y": 496,
+          "width": 285,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 273,
+          "y": 330,
+          "width": 111,
+          "height": 63.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 813,
+          "y": 330,
+          "width": 111,
+          "height": 63.5,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 786,
+            "max": 865,
+            "speed": 76,
+            "start": 800,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "storm-gate",
+          "type": "barrier",
+          "x": 1450,
+          "y": 360,
+          "width": 26,
+          "height": 136,
+          "color": 16732120,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "storm-lock"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "storm-lock",
+          "type": "shadow-sensor",
+          "x": 900,
+          "y": 428,
+          "width": 46,
+          "height": 48,
+          "requiredHold": 1200,
+          "targetObstacleId": "storm-gate",
+          "crystalId": "crystal-2",
+          "color": 16748495
+        }
+      ],
+      "hints": [
+        {
+          "x": 563,
+          "y": 100,
+          "action": "charge-sensor",
+          "sensorId": "storm-lock",
+          "crystalId": "crystal-2"
+        },
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 569,
+          "y": 106,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1685,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 93,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1725,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Световая буря",
+        "subtitle": "Аномалия",
+        "description": "Сочетай изменяющийся свет и движущиеся препятствия.",
+        "lore": "Аномалия заставляет кристаллы двигаться вразнобой. Теперь Арзон и Пуши должны действовать в одном ритме.",
+        "texts": [
+          "Изучи ритм аномалии",
+          "Выбери безопасный момент",
+          "Продолжай путь"
+        ]
+      },
+      "en": {
+        "title": "Lightstorm",
+        "subtitle": "Anomaly",
+        "description": "Combine shifting light with moving obstacles.",
+        "lore": "The anomaly throws every crystal out of rhythm. Arzon and Pushi must move as one.",
+        "texts": [
+          "Study the anomaly rhythm",
+          "Choose a safe moment",
+          "Keep moving"
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "chapter": 3,
+      "parTimeSec": 115,
+      "world": {
+        "width": 2180,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 365,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 570,
+          "y": 496,
+          "width": 250,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-2",
+          "x": 1075,
+          "y": 496,
+          "width": 245,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1530,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 365,
+          "y": 496,
+          "width": 205,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 820,
+          "y": 496,
+          "width": 255,
+          "height": 104
+        },
+        {
+          "id": "gap-3",
+          "bridgeId": "bridge-3",
+          "x": 1320,
+          "y": 496,
+          "width": 210,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 267,
+          "y": 330,
+          "width": 126,
+          "height": 62,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 739,
+          "y": 330,
+          "width": 104,
+          "height": 62,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 704,
+            "max": 785,
+            "speed": 80,
+            "start": 720,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "crystal-3",
+          "type": "crystal",
+          "x": 1245,
+          "y": 330,
+          "width": 96,
+          "height": 62,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-3",
+          "gapId": "gap-3",
+          "lockOnComplete": true
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 501,
+          "y": 86,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 1023,
+          "y": 82,
+          "gapId": "gap-3",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2030,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 131,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 2070,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Обратная фаза",
+        "subtitle": "Точный расчёт",
+        "description": "Перейди три моста. Дождись, пока средний кристалл окажется над разрывом.",
+        "lore": "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.",
+        "texts": [
+          "Настрой первый участок",
+          "Перемести источник",
+          "Заверши цепочку"
+        ]
+      },
+      "en": {
+        "title": "Reverse Phase",
+        "subtitle": "Precise Calculation",
+        "description": "Cross three bridges. Watch the middle crystal slide into place.",
+        "lore": "In the reflections, Pushi sees a fragment of the previous Cycle. She has helped the keeper of light before.",
+        "texts": [
+          "Set the first section",
+          "Move the source",
+          "Complete the chain"
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "chapter": 4,
+      "parTimeSec": 105,
+      "world": {
+        "width": 1930,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 400,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 660,
+          "y": 496,
+          "width": 310,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1280,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 400,
+          "y": 496,
+          "width": 260,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 970,
+          "y": 496,
+          "width": 310,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 318,
+          "y": 330,
+          "width": 105,
+          "height": 60.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 888,
+          "y": 330,
+          "width": 105,
+          "height": 60.5,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 852,
+            "max": 935,
+            "speed": 84,
+            "start": 870,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "frontier-gate",
+          "type": "barrier",
+          "x": 1510,
+          "y": 360,
+          "width": 28,
+          "height": 136,
+          "color": 16732120,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 315,
+            "max": 405,
+            "speed": 38,
+            "start": 360,
+            "direction": 1
+          },
+          "sensorId": "frontier-lock"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "frontier-lock",
+          "type": "shadow-sensor",
+          "x": 680,
+          "y": 420,
+          "width": 52,
+          "height": 52,
+          "requiredHold": 1350,
+          "targetObstacleId": "frontier-gate",
+          "crystalId": "crystal-2",
+          "color": 16765578
+        }
+      ],
+      "hints": [
+        {
+          "x": 929,
+          "y": 294,
+          "action": "charge-sensor",
+          "sensorId": "frontier-lock",
+          "crystalId": "crystal-2"
+        },
+        {
+          "x": 91,
+          "y": 98,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 719,
+          "y": 172,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1780,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 125,
+        "y": 185
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1820,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Последний рубеж",
+        "subtitle": "Сложный маршрут",
+        "description": "Заряди сенсор тенью второго кристалла, чтобы открыть затвор за мостами.",
+        "lore": "За горизонтом гаснет свет. Пуши удерживает тень, пока Арзон несёт единственный источник дальше.",
+        "texts": [
+          "Открой проход",
+          "Следи за кристаллами",
+          "Не теряй темп"
+        ]
+      },
+      "en": {
+        "title": "Final Frontier",
+        "subtitle": "Complex Route",
+        "description": "Charge the sensor with the second crystal’s shadow to open the gate beyond the bridges.",
+        "lore": "The light fades beyond the horizon. Pushi holds the shadow while Arzon carries the last source onward.",
+        "texts": [
+          "Open the passage",
+          "Watch the crystals",
+          "Keep your pace"
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "chapter": 4,
+      "parTimeSec": 120,
+      "world": {
+        "width": 2195,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 350,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 570,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-2",
+          "x": 1035,
+          "y": 496,
+          "width": 225,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1545,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 350,
+          "y": 496,
+          "width": 220,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 790,
+          "y": 496,
+          "width": 245,
+          "height": 104
+        },
+        {
+          "id": "gap-3",
+          "bridgeId": "bridge-3",
+          "x": 1260,
+          "y": 496,
+          "width": 285,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 258,
+          "y": 330,
+          "width": 118,
+          "height": 59,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 286,
+            "max": 374,
+            "speed": 88,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 704,
+          "y": 330,
+          "width": 110,
+          "height": 59,
+          "color": 12684543,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-3",
+          "type": "crystal",
+          "x": 1185,
+          "y": 330,
+          "width": 96,
+          "height": 59,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 286,
+            "max": 374,
+            "speed": 88,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-3",
+          "gapId": "gap-3",
+          "lockOnComplete": false
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 55,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 459,
+          "y": 82,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 1039,
+          "y": 178,
+          "gapId": "gap-3",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2045,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 300,
+        "y": 82
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 2085,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Две стороны",
+        "subtitle": "Разветвлённые тени",
+        "description": "Перейди три разрыва. Первый и третий кристаллы движутся вверх и вниз.",
+        "lore": "Первый кристалл медленно опускается. На дальней стороне ущелья ему отвечает третий. Пуши замирает и ждёт знака.",
+        "texts": [
+          "Поймай тень первого кристалла",
+          "Настрой второй мост",
+          "Дождись третьей тени"
+        ]
+      },
+      "en": {
+        "title": "Two Sides",
+        "subtitle": "Branching Shadows",
+        "description": "Cross three gaps. The first and third crystals move up and down.",
+        "lore": "The first crystal sinks. Across the ravine, a third crystal rises in reply. Pushi waits for a signal.",
+        "texts": [
+          "Catch the first shadow",
+          "Align the second bridge",
+          "Wait for the third shadow"
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "chapter": 4,
+      "parTimeSec": 108,
+      "world": {
+        "width": 1980,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 420,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 690,
+          "y": 496,
+          "width": 320,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1330,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 420,
+          "y": 496,
+          "width": 270,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 1010,
+          "y": 496,
+          "width": 320,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 343,
+          "y": 330,
+          "width": 99,
+          "height": 57.5,
+          "color": 7400191,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 933,
+          "y": 330,
+          "width": 99,
+          "height": 57.5,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 888,
+            "max": 975,
+            "speed": 92,
+            "start": 910,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "echo-gate-1",
+          "type": "barrier",
+          "x": 820,
+          "y": 360,
+          "width": 26,
+          "height": 136,
+          "color": 16732120,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "echo-lock-1"
+        },
+        {
+          "id": "echo-gate-2",
+          "type": "barrier",
+          "x": 1450,
+          "y": 360,
+          "width": 26,
+          "height": 136,
+          "color": 16732120,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "echo-lock-2"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "echo-lock-1",
+          "type": "shadow-sensor",
+          "x": 324,
+          "y": 390,
+          "width": 48,
+          "height": 48,
+          "requiredHold": 1050,
+          "targetObstacleId": "echo-gate-1",
+          "crystalId": "crystal-1",
+          "color": 7990015
+        },
+        {
+          "id": "echo-lock-2",
+          "type": "companion-sensor",
+          "x": 1146,
+          "y": 416,
+          "width": 48,
+          "height": 48,
+          "requiredHold": 1500,
+          "targetObstacleId": "echo-gate-2",
+          "requiresCompanion": true,
+          "color": 12684543
+        }
+      ],
+      "hints": [
+        {
+          "x": 171,
+          "y": 148,
+          "action": "charge-sensor",
+          "sensorId": "echo-lock-1",
+          "crystalId": "crystal-1"
+        },
+        {
+          "x": 281,
+          "y": 300,
+          "action": "charge-sensor",
+          "sensorId": "echo-lock-2",
+          "crystalId": "crystal-1"
+        },
+        {
+          "x": 179,
+          "y": 154,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 803,
+          "y": 204,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1830,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 125,
+        "y": 185
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 1870,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Эхо сенсора",
+        "subtitle": "Двойной резонанс",
+        "description": "Активируй сенсоры и отключи несколько барьеров.",
+        "lore": "Старые механизмы узнают резонанс Пуши. Она закрепляет мост, пока Арзон настраивает лампу.",
+        "texts": [
+          "Заряди первый сенсор",
+          "Найди второй",
+          "Проход открыт"
+        ]
+      },
+      "en": {
+        "title": "Sensor Echo",
+        "subtitle": "Double Resonance",
+        "description": "Activate sensors and disable multiple barriers.",
+        "lore": "The old mechanisms recognize Pushi's resonance. She anchors the bridge while Arzon adjusts the lamp.",
+        "texts": [
+          "Charge the first sensor",
+          "Find the second",
+          "The passage is open"
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "chapter": 4,
+      "parTimeSec": 130,
+      "world": {
+        "width": 2280,
+        "height": 600,
+        "background": 723491,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 390,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-1",
+          "x": 615,
+          "y": 496,
+          "width": 235,
+          "height": 104
+        },
+        {
+          "id": "middle-ground-2",
+          "x": 1100,
+          "y": 496,
+          "width": 230,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1630,
+          "y": 496,
+          "width": 650,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "first-gap",
+          "bridgeId": "bridge-1",
+          "x": 390,
+          "y": 496,
+          "width": 225,
+          "height": 104
+        },
+        {
+          "id": "second-gap",
+          "bridgeId": "bridge-2",
+          "x": 850,
+          "y": 496,
+          "width": 250,
+          "height": 104
+        },
+        {
+          "id": "gap-3",
+          "bridgeId": "bridge-3",
+          "x": 1330,
+          "y": 496,
+          "width": 300,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "crystal-1",
+          "type": "crystal",
+          "x": 303,
+          "y": 330,
+          "width": 112,
+          "height": 56,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 283.6,
+            "max": 376.4,
+            "speed": 96,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "first-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "crystal-2",
+          "type": "crystal",
+          "x": 769,
+          "y": 330,
+          "width": 104,
+          "height": 56,
+          "color": 12684543,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 726,
+            "max": 815,
+            "speed": 96,
+            "start": 750,
+            "direction": -1
+          },
+          "bridgeId": "bridge-2",
+          "gapId": "second-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "crystal-3",
+          "type": "crystal",
+          "x": 1255,
+          "y": 330,
+          "width": 96,
+          "height": 56,
+          "color": 7400191,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 283.6,
+            "max": 376.4,
+            "speed": 96,
+            "start": 330,
+            "direction": 1
+          },
+          "bridgeId": "bridge-3",
+          "gapId": "gap-3",
+          "lockOnComplete": false
+        },
+        {
+          "id": "cycle-pulse-gate",
+          "type": "barrier",
+          "x": 1160,
+          "y": 185,
+          "width": 26,
+          "height": 220,
+          "color": 16732120,
+          "movable": true,
+          "patrol": {
+            "axis": "y",
+            "min": 145,
+            "max": 235,
+            "speed": 52,
+            "start": 185,
+            "direction": 1
+          }
+        }
+      ],
+      "sensors": [],
+      "hints": [
+        {
+          "x": 63,
+          "y": 82,
+          "gapId": "first-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 561,
+          "y": 102,
+          "gapId": "second-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 1127,
+          "y": 198,
+          "gapId": "gap-3",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 2130,
+        "y": 430,
+        "width": 56,
+        "height": 66
+      },
+      "lampStart": {
+        "x": 360,
+        "y": 190
+      },
+      "lampBounds": {
+        "minX": 55,
+        "maxX": 2170,
+        "minY": 82,
+        "maxY": 340
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Грань цикла",
+        "subtitle": "Последняя проверка",
+        "description": "Построй три моста и пройди под движущимся барьером.",
+        "lore": "На краю Цикла три кристалла движутся каждый в своём ритме. Пуши удерживает один путь, пока Арзон создаёт другой.",
+        "texts": [
+          "Дождись совпадения фаз",
+          "Собери тень",
+          "Преодолей последний разрыв"
+        ]
+      },
+      "en": {
+        "title": "Edge of the Cycle",
+        "subtitle": "The Final Test",
+        "description": "Build three bridges and pass under the moving barrier.",
+        "lore": "At the Cycle's edge, three crystals move to different rhythms. Pushi holds one path while Arzon creates the other.",
+        "texts": [
+          "Wait for matching phases",
+          "Shape the shadow",
+          "Cross the final gap"
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "chapter": 4,
+      "parTimeSec": 120,
+      "world": {
+        "width": 2050,
+        "height": 600,
+        "background": 592677,
+        "groundY": 496
+      },
+      "platforms": [
+        {
+          "id": "start-ground",
+          "x": 0,
+          "y": 496,
+          "width": 400,
+          "height": 104
+        },
+        {
+          "id": "middle-ground",
+          "x": 680,
+          "y": 496,
+          "width": 290,
+          "height": 104
+        },
+        {
+          "id": "end-ground",
+          "x": 1320,
+          "y": 496,
+          "width": 730,
+          "height": 104
+        }
+      ],
+      "gaps": [
+        {
+          "id": "memory-gap",
+          "bridgeId": "bridge-1",
+          "x": 400,
+          "y": 496,
+          "width": 280,
+          "height": 104
+        },
+        {
+          "id": "heart-gap",
+          "bridgeId": "bridge-2",
+          "x": 970,
+          "y": 496,
+          "width": 350,
+          "height": 104
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "memory-crystal",
+          "type": "crystal",
+          "x": 310,
+          "y": 330,
+          "width": 130,
+          "height": 70,
+          "color": 7596799,
+          "movable": true,
+          "patrol": {
+            "axis": "x",
+            "min": 300,
+            "max": 350,
+            "speed": 42,
+            "start": 310,
+            "direction": 1
+          },
+          "bridgeId": "bridge-1",
+          "gapId": "memory-gap",
+          "lockOnComplete": false
+        },
+        {
+          "id": "heart-crystal",
+          "type": "crystal",
+          "x": 875,
+          "y": 320,
+          "width": 160,
+          "height": 80,
+          "color": 13802239,
+          "movable": false,
+          "patrol": null,
+          "bridgeId": "bridge-2",
+          "gapId": "heart-gap",
+          "lockOnComplete": true
+        },
+        {
+          "id": "memory-barrier",
+          "type": "barrier",
+          "x": 535,
+          "y": 300,
+          "width": 28,
+          "height": 196,
+          "color": 10120447,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "memory-sensor"
+        },
+        {
+          "id": "heart-barrier",
+          "type": "barrier",
+          "x": 1535,
+          "y": 294,
+          "width": 30,
+          "height": 202,
+          "color": 16765578,
+          "movable": false,
+          "patrol": null,
+          "sensorId": "heart-sensor"
+        }
+      ],
+      "sensors": [
+        {
+          "id": "memory-sensor",
+          "phase": 1,
+          "type": "shadow-sensor",
+          "x": 596,
+          "y": 428,
+          "width": 60,
+          "height": 48,
+          "requiredHold": 1250,
+          "targetObstacleId": "memory-barrier",
+          "crystalId": "memory-crystal",
+          "color": 10322943
+        },
+        {
+          "id": "heart-sensor",
+          "phase": 3,
+          "type": "shadow-sensor",
+          "x": 840,
+          "y": 402,
+          "width": 82,
+          "height": 58,
+          "requiredHold": 1150,
+          "targetObstacleId": "heart-barrier",
+          "crystalId": "heart-crystal",
+          "color": 16765578,
+          "holdToMaintain": true,
+          "requiresJump": true,
+          "jumpXMin": 1510,
+          "jumpXMax": 1730
+        }
+      ],
+      "hints": [
+        {
+          "x": 65,
+          "y": 82,
+          "action": "charge-sensor",
+          "sensorId": "memory-sensor",
+          "crystalId": "memory-crystal"
+        },
+        {
+          "x": 557,
+          "y": 82,
+          "action": "charge-sensor",
+          "sensorId": "heart-sensor",
+          "crystalId": "heart-crystal"
+        },
+        {
+          "x": 65,
+          "y": 82,
+          "gapId": "memory-gap",
+          "action": "build-bridge"
+        },
+        {
+          "x": 561,
+          "y": 82,
+          "gapId": "heart-gap",
+          "action": "build-bridge"
+        }
+      ],
+      "portal": {
+        "x": 1900,
+        "y": 424,
+        "width": 64,
+        "height": 76
+      },
+      "lampStart": {
+        "x": 380,
+        "y": 180
+      },
+      "lampBounds": {
+        "minX": 65,
+        "maxX": 1150,
+        "minY": 82,
+        "maxY": 330
+      },
+      "playerStart": {
+        "x": 90,
+        "y": 450
+      },
+      "companionAvailable": true,
+      "ru": {
+        "title": "Последний цикл",
+        "subtitle": "Финал",
+        "description": "Пройди последнее испытание и замкни цикл.",
+        "lore": "Арзон понял: свет не уничтожает тьму. Он показывает дорогу сквозь неё.",
+        "texts": [
+          "Собери все знания",
+          "Доверься Пуши",
+          "Замкни последний цикл"
+        ]
+      },
+      "en": {
+        "title": "The Last Cycle",
+        "subtitle": "Finale",
+        "description": "Complete the final trial and close the cycle.",
+        "lore": "Arzon understood: light does not destroy darkness. It shows a way through it.",
+        "texts": [
+          "Use everything you have learned",
+          "Trust Pushi",
+          "Close the final cycle"
+        ]
+      }
+    }
+  ]
+}
