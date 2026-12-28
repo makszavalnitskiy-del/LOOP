@@ -1013,24 +1013,24 @@ export class GameScene extends Phaser.Scene {
     // Layered joints, tapered forearms and rim-lit boots turn the sprite into a readable 2.5D rig.
     for (const side of [-1, 1]) {
       const swing = moving ? -phase * side * 5.2 : Math.sin(time / 430) * side * 1.2;
-      const shoulder = { x: side * 17, y: -8 + (airborne ? -2 : 0) };
-      const elbow = { x: side * (23 + swing * 0.4), y: 3 + Math.abs(swing) * 0.18 };
-      const wrist = { x: side * (26 + swing), y: 13 + Math.max(0, swing) * 0.25 };
-      g.lineStyle(11, 0x07152f, 0.92);
+      const shoulder = { x: side * 19, y: -7 + (airborne ? -2 : 0) };
+      const elbow = { x: side * (29 + swing * 0.4), y: 5 + Math.abs(swing) * 0.18 };
+      const wrist = { x: side * (34 + swing), y: 18 + Math.max(0, swing) * 0.25 };
+      g.lineStyle(14, 0x040b20, 1);
       g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
       g.lineBetween(elbow.x, elbow.y, wrist.x, wrist.y);
-      g.lineStyle(7, 0x123d78, 1);
+      g.lineStyle(9, 0x123d78, 1);
       g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
-      g.lineStyle(4, 0x237eb6, 0.96);
+      g.lineStyle(5, 0x237eb6, 0.98);
       g.lineBetween(elbow.x - side, elbow.y - 1, wrist.x - side, wrist.y - 1);
       g.fillStyle(0x164b86, 1);
-      g.fillCircle(shoulder.x, shoulder.y, 6.2);
+      g.fillCircle(shoulder.x, shoulder.y, 7.5);
       g.fillStyle(0x0a214d, 1);
-      g.fillCircle(elbow.x, elbow.y, 4.8);
+      g.fillCircle(elbow.x, elbow.y, 6.2);
       g.fillStyle(0x0b2555, 1);
-      g.fillCircle(wrist.x, wrist.y, 4.8);
+      g.fillCircle(wrist.x, wrist.y, 6.3);
       g.fillStyle(0x9af5ff, 0.9);
-      g.fillCircle(wrist.x - side * 1.2, wrist.y - 1.5, 1.7);
+      g.fillCircle(wrist.x - side * 1.8, wrist.y - 2, 2.2);
     }
     for (let index = 0; index < 2; index++) {
       const side = index === 0 ? -1 : 1;

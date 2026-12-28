@@ -233,7 +233,7 @@ function createAdditionalLevel(config) {
     obstacles: [...obstacles, ...(config.extraObstacles ?? [])],
     sensors: config.sensors ?? [],
     lampBounds: { minX: 55, maxX: worldWidth - 110, minY: 82, maxY: 340 },
-    lampStart: { x: 125, y: 185 }, playerStart: { x: 90, y: 450 },
+    lampStart: config.lampStart ?? { x: 125, y: 185 }, playerStart: { x: 90, y: 450 },
     portal: { x: worldWidth - 150, y: 430, width: 56, height: 66 },
     texts: {
       intro: config.title.toUpperCase(),
@@ -269,9 +269,9 @@ LEVELS.push(
     sensors: [{ id: "storm-lock", type: "shadow-sensor", x: 900, y: 428, width: 46, height: 48, requiredHold: 1200, targetObstacleId: "storm-gate", crystalId: "crystal-2", color: 0xff8fcf }],
     extraObstacles: [{ id: "storm-gate", type: "barrier", x: 1450, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "storm-lock" }]
   }),
-  createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Перестрой свет между двумя независимыми мостами.", lore: "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.", objective: "СОБЕРИ ЦЕПОЧКУ ТЕНЕЙ", gaps: [{ x: 385, width: 255 }, { x: 950, width: 300 }], movingGapIndexes: [1], parTimeSec: 95 }),
-  createAdditionalLevel({ id: 16, key: "last-frontier", title: "Последний рубеж", subtitle: "Сложный маршрут", description: "Преодолей два разрыва, один из кристаллов движется.", lore: "За горизонтом гаснет свет. Пуши удерживает тень, пока Арзон несёт единственный источник дальше.", objective: "ПРЕОДОЛЕЙ ОБА РАЗРЫВА", gaps: [{ x: 400, width: 260 }, { x: 970, width: 310 }], movingGapIndexes: [1], parTimeSec: 100 }),
-  createAdditionalLevel({ id: 17, key: "two-sides", title: "Две стороны", subtitle: "Разветвлённые тени", description: "Закрепи первый мост и перенеси источник ко второму.", lore: "Кристаллы разделяют путь. Арзон и Пуши расходятся, чтобы удержать два моста одновременно.", objective: "СОЕДИНИ ДВЕ СТОРОНЫ", gaps: [{ x: 350, width: 235 }, { x: 910, width: 280 }], movingGapIndexes: [0], parTimeSec: 96 }),
+  createAdditionalLevel({ id: 15, key: "reverse-phase", title: "Обратная фаза", subtitle: "Точный расчёт", description: "Собери три моста в обратной фазе: статичный путь, движущийся кристалл и узкий финальный разрыв.", lore: "В отражениях Пуши видит фрагмент прошлого Цикла — она уже однажды помогала хранителю света.", objective: "СОБЕРИ ТРИ МОСТА И ПОЙМАЙ ФАЗУ", gaps: [{ x: 365, width: 205 }, { x: 820, width: 255 }, { x: 1320, width: 210 }], movingGapIndexes: [1], crystalWidths: [126, 104, 96], lampStart: { x: 131, y: 82 }, parTimeSec: 115 }),
+  createAdditionalLevel({ id: 16, key: "last-frontier", title: "Последний рубеж", subtitle: "Сложный маршрут", description: "Пройди два разрыва и заряди сенсор, чтобы поднять движущийся лазерный затвор на пути к порталу.", lore: "За горизонтом гаснет свет. Пуши удерживает тень, пока Арзон несёт единственный источник дальше.", objective: "СОБЕРИ МОСТЫ И ОТКРОЙ ЗАТВОР", gaps: [{ x: 400, width: 260 }, { x: 970, width: 310 }], movingGapIndexes: [1], parTimeSec: 105, sensors: [{ id: "frontier-lock", type: "shadow-sensor", x: 680, y: 420, width: 52, height: 52, requiredHold: 1350, targetObstacleId: "frontier-gate", crystalId: "crystal-2", color: 0xffd28a }], extraObstacles: [{ id: "frontier-gate", type: "barrier", x: 1510, y: 360, width: 28, height: 136, color: 0xff4fd8, movable: true, patrol: { axis: "y", min: 315, max: 405, speed: 38, start: 360, direction: 1 }, sensorId: "frontier-lock" }] }),
+  createAdditionalLevel({ id: 17, key: "two-sides", title: "Две стороны", subtitle: "Разветвлённые тени", description: "Преодолей три разрыва: первый кристалл движется по горизонтали, третий — по вертикали. Пуши поможет удержать нужную тень.", lore: "Кристаллы разделяют путь. Арзон и Пуши расходятся, чтобы удержать два моста одновременно.", objective: "СОЕДИНИ ТРИ УЧАСТКА ПУТИ", gaps: [{ x: 350, width: 220 }, { x: 790, width: 245 }, { x: 1260, width: 285 }], movingGapIndexes: [0, 2], crystalWidths: [118, 110, 96], lampStart: { x: 300, y: 82 }, parTimeSec: 120 }),
   createAdditionalLevel({
     id: 18, key: "sensor-echo", title: "Эхо сенсора", subtitle: "Двойной резонанс",
     description: "Заряди два резонатора разными кристаллами. Каждый откроет собственный проход — действуй последовательно.",
@@ -288,7 +288,7 @@ LEVELS.push(
       { id: "echo-gate-2", type: "barrier", x: 1450, y: 360, width: 26, height: 136, color: 0xff4fd8, movable: false, patrol: null, sensorId: "echo-lock-2" }
     ]
   }),
-  createAdditionalLevel({ id: 19, key: "cycle-edge", title: "Грань цикла", subtitle: "Последняя проверка", description: "Синхронизируй движущийся кристалл с последним переходом.", lore: "На краю Цикла два кристалла движутся в противофазе. Пуши удерживает один путь, пока Арзон создаёт другой.", objective: "ПОЙМАЙ СОВПАДЕНИЕ ФАЗ", gaps: [{ x: 390, width: 250 }, { x: 960, width: 315 }], movingGapIndexes: [0, 1], parTimeSec: 112 }),
+  createAdditionalLevel({ id: 19, key: "cycle-edge", title: "Грань цикла", subtitle: "Последняя проверка", description: "Синхронизируй три движущихся кристалла и пройди под вертикальным импульсным барьером, прежде чем цикл закроется.", lore: "На краю Цикла кристаллы движутся в противофазе. Пуши удерживает один путь, пока Арзон создаёт другой.", objective: "СИНХРОНИЗИРУЙ ТРИ ФАЗЫ", gaps: [{ x: 390, width: 225 }, { x: 850, width: 250 }, { x: 1330, width: 300 }], movingGapIndexes: [0, 1, 2], crystalWidths: [112, 104, 96], parTimeSec: 130, extraObstacles: [{ id: "cycle-pulse-gate", type: "barrier", x: 1160, y: 185, width: 26, height: 220, color: 0xff4fd8, movable: true, patrol: { axis: "y", min: 145, max: 235, speed: 52, start: 185, direction: 1 } }] }),
   createAdditionalLevel({ id: 20, key: "final-cycle", title: "Последний цикл", subtitle: "Финал", description: "Пройди последнее испытание и замкни цикл.", lore: "Арзон понял: свет не уничтожает тьму. Он показывает дорогу сквозь неё.", objective: "ЗАМКНИ ПОСЛЕДНИЙ ЦИКЛ", gaps: [{ x: 400, width: 275 }, { x: 1000, width: 330 }], movingGapIndexes: [1], parTimeSec: 120 })
 );
 
@@ -410,7 +410,6 @@ const INITIAL_LAMP_POSITIONS = {
   12: { x: 87, y: 82 },
   13: { x: 91, y: 82 },
   14: { x: 93, y: 82 },
-  17: { x: 57, y: 82 },
   20: { x: 183, y: 84 }
 };
 for (const level of LEVELS) {
