@@ -26,9 +26,9 @@ namespace Loop.UnityGame
             if (reducedEffectsToggle) reducedEffectsToggle.SetIsOnWithoutNotify(ReducedEffects);
         }
 
-        public void SetMusic(float value) ApplyMix(value, PlayerPrefs.GetFloat("loop.ambience", 0.28f), PlayerPrefs.GetFloat("loop.sfx", 0.75f));
-        public void SetAmbience(float value) ApplyMix(PlayerPrefs.GetFloat("loop.music", 0.42f), value, PlayerPrefs.GetFloat("loop.sfx", 0.75f));
-        public void SetSfx(float value) ApplyMix(PlayerPrefs.GetFloat("loop.music", 0.42f), PlayerPrefs.GetFloat("loop.ambience", 0.28f), value);
+        public void SetMusic(float value) => ApplyMix(value, PlayerPrefs.GetFloat("loop.ambience", 0.28f), PlayerPrefs.GetFloat("loop.sfx", 0.75f));
+        public void SetAmbience(float value) => ApplyMix(PlayerPrefs.GetFloat("loop.music", 0.42f), value, PlayerPrefs.GetFloat("loop.sfx", 0.75f));
+        public void SetSfx(float value) => ApplyMix(PlayerPrefs.GetFloat("loop.music", 0.42f), PlayerPrefs.GetFloat("loop.ambience", 0.28f), value);
 
         void ApplyMix(float music, float ambience, float sfx)
         {

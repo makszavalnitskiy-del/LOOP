@@ -87,7 +87,19 @@ namespace Loop.UnityGame
             sfxSource.PlayOneShot(clip, sfxVolume);
         }
 
-        public void PauseAll()\n        {\n            if (musicSource) musicSource.Pause();\n            if (ambienceSource) ambienceSource.Pause();\n        }\n\n        public void ResumeAll()\n        {\n            if (musicSource) musicSource.UnPause();\n            if (ambienceSource) ambienceSource.UnPause();\n        }\n\n        public void SetMix(float music, float ambience, float sfx)
+        public void PauseAll()
+        {
+            if (musicSource) musicSource.Pause();
+            if (ambienceSource) ambienceSource.Pause();
+        }
+
+        public void ResumeAll()
+        {
+            if (musicSource) musicSource.UnPause();
+            if (ambienceSource) ambienceSource.UnPause();
+        }
+
+        public void SetMix(float music, float ambience, float sfx)
         {
             musicVolume = Mathf.Clamp01(music);
             ambienceVolume = Mathf.Clamp01(ambience);

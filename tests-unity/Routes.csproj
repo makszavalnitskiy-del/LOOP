@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../UnityProject/Assets/Scripts/Campaign/Campaign.cs" Link="Campaign.cs" />
+    <None Include="../UnityProject/Assets/Resources/Loop/Campaign.json" Link="Campaign.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
