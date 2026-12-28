@@ -32,6 +32,8 @@ export class BootScene extends Phaser.Scene {
       if (file?.key === "arzon" || file?.key === "pushi") this.createFallbackTexture(file.key);
       console.warn("[LOOP] Не удалось загрузить ресурс:", file?.key ?? file);
     });
+    this.load.image("valley", "assets/world/valley.webp");
+    this.load.image("stone", "assets/world/stone.webp");
     this.load.svg("arzon", "assets/characters/arzon-premium.svg", { width: 128, height: 192 });
     this.load.svg("pushi", "assets/characters/pushi-premium.svg", { width: 112, height: 123 });
   }
@@ -73,11 +75,11 @@ export class BootScene extends Phaser.Scene {
       duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut"
     });
     this.add.text(centerX, centerY - 100, "LOOP", {
-      fontFamily: "Nunito, sans-serif", fontSize: "72px", fontStyle: "bold",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "72px", fontStyle: "bold",
       color: "#e9f8ff", stroke: "#617aff", strokeThickness: 2
     }).setOrigin(0.5);
     this.add.text(centerX, centerY - 45, "ПОСЛЕДНИЙ ЦИКЛ", {
-      fontFamily: "Nunito, sans-serif", fontSize: "14px", fontStyle: "bold", color: "#91a8ff"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "14px", fontStyle: "bold", color: "#91a8ff"
     }).setOrigin(0.5);
 
     const barWidth = Math.min(360, width * 0.68);
@@ -90,7 +92,7 @@ export class BootScene extends Phaser.Scene {
     this.loadingBar = this.add.graphics();
     this.loadingBounds = { x: barX, y: barY, width: barWidth, height: barHeight };
     this.loadingLabel = this.add.text(centerX, barY + 30, t("ui.loading", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "bold", color: "#8797d2"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "11px", fontStyle: "bold", color: "#8797d2"
     }).setOrigin(0.5);
   }
 
@@ -133,16 +135,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   drawArzonFallback(g) {
-    // Keep arms readable even if the premium SVG fails to load.
-    g.fillStyle(0x2868c8, 1);
-    g.fillEllipse(31, 78, 20, 42);
-    g.fillEllipse(97, 78, 20, 42);
-    g.fillStyle(0x5bdcff, 1);
-    g.fillEllipse(29, 91, 15, 27);
-    g.fillEllipse(99, 91, 15, 27);
-    g.fillStyle(0x91f4ff, 1);
-    g.fillCircle(27, 105, 8);
-    g.fillCircle(101, 105, 8);
+    // Limbs are drawn by the gameplay rig on both texture paths.
     g.fillStyle(0x397fff, 0.2); g.fillCircle(64, 68, 52);
     g.fillStyle(0x5bdcff, 0.95); g.fillEllipse(64, 68, 62, 82);
     g.fillStyle(0x91f4ff, 0.95); g.fillEllipse(64, 48, 34, 52);

@@ -44,7 +44,9 @@ export function mergeNumericMapsMax(...maps) {
 export function mergeProgress(localData = {}, cloudData = {}) {
   const local = localData && typeof localData === "object" ? localData : {};
   const cloud = cloudData && typeof cloudData === "object" ? cloudData : {};
-  const completed = new Set([...(local.completedLevels ?? []), ...(cloud.completedLevels ?? [])]);
+  const levelIds = record => [record.completedLevels, record.completedLevelsList]
+    .filter(Array.isArray).flat().map(Number).filter(n => Number.isInteger(n) && n > 0);
+  const completed = new Set([...levelIds(local), ...levelIds(cloud)]);
   const stars = { ...(cloud.stars ?? {}), ...(local.stars ?? {}) };
   for (const [level, value] of Object.entries(cloud.stars ?? {})) {
     stars[level] = Math.max(Number(local.stars?.[level] ?? 0), Number(value ?? 0));
@@ -56,21 +58,40 @@ export function mergeProgress(localData = {}, cloudData = {}) {
   for (const [level, value] of Object.entries({ ...(cloud.bestTimes ?? {}), ...(local.bestTimes ?? {}) })) {
     const a = Number(local.bestTimes?.[level]);
     const b = Number(cloud.bestTimes?.[level]);
-    const valid = [a, b].filter(Number.isFinite);
+    const valid = [a, b].filter(time => Number.isFinite(time) && time > 0);
     if (valid.length) bestTimes[level] = Math.min(...valid);
     else delete bestTimes[level];
   }
   return {
     ...cloud,
     ...local,
+    pushiDiscovered: Boolean(local.pushiDiscovered || cloud.pushiDiscovered),
     completedLevels: [...completed].sort((a, b) => Number(a) - Number(b)),
     stars,
     bestTimes,
     attemptsByLevel: mergeNumericMapsMax(local.attemptsByLevel, cloud.attemptsByLevel),
     totalTimeByLevel: mergeNumericMapsMax(local.totalTimeByLevel, cloud.totalTimeByLevel),
-    unlockedLevel: Math.max(1, Number(local.unlockedLevel ?? 1), Number(cloud.unlockedLevel ?? 1)),
+    unlockedLevel: Math.max(1, Number(local.unlockedLevel) || 1, Number(cloud.unlockedLevel) || 1),
     totalTime: Math.max(0, Number(local.totalTime ?? 0), Number(cloud.totalTime ?? 0))
   };
+}
+
+// Yandex embeds its player. The standalone build shouldn't load the SDK and
+// wait for a parent window that does not exist.
+export function needsPlatformScript(host) {
+  if (!host || host.YaGames?.init) return false;
+  if (host.YandexGamesSDKEnvironment) return true;
+  return host.parent !== host && !/(^|\.)(github\.io|chatgpt\.site|localhost|127\.0\.0\.1)$/.test(host.location?.hostname ?? "");
+}
+
+function loadPlatformScript() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://yandex.ru/games/sdk/v2";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("SDK script unavailable"));
+    document.head.append(script);
+  });
 }
 
 export class YandexSDKManager {
@@ -98,6 +119,9 @@ export class YandexSDKManager {
     if (this.initialized) return this;
     try {
       const host = typeof window !== "undefined" ? window : null;
+      if (needsPlatformScript(host)) {
+        await withTimeout(loadPlatformScript(), 3500, "Yandex SDK script timed out");
+      }
       if (host?.YaGames?.init) {
         this.sdk = await withTimeout(host.YaGames.init(), 4500, "Yandex Games SDK initialization timed out");
         this.mock = false;
@@ -282,7 +306,8 @@ export class YandexSDKManager {
 
   async loadProgress() {
     const storage = getStorage();
-    const local = parseJSON(storage?.getItem(STORAGE_KEY), {});
+    let local = {};
+    try { local = parseJSON(storage?.getItem(STORAGE_KEY), {}); } catch {}
     let cloud = {};
     if (this.player?.getData) {
       try {

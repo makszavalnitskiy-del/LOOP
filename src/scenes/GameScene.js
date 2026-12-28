@@ -2,7 +2,7 @@ import { CHAPTERS, LEVELS } from "../data/levels.js";
 import { getLevelTranslation, t } from "../i18n/translations.js";
 import { getHudLayout, getPauseButtonPositions } from "../ui/HudLayout.js";
 import { ShadowProjection } from "../mechanics/shadows/ShadowProjection.js";
-import { mergeNumericMapsMax } from "../platform/YandexSDK.js";
+import { mergeProgress, mergeNumericMapsMax } from "../platform/YandexSDK.js";
 import { getJumpReleaseVelocity } from "../mechanics/MovementFeel.js";
 import { getCompanionMotion } from "../mechanics/CompanionMotion.js";
 import { findReachedCheckpoint, resolveCheckpointX } from "../mechanics/Checkpoint.js";
@@ -64,7 +64,9 @@ export class GameScene extends Phaser.Scene {
     let index = Number.isInteger(requested) ? requested : -1;
     if (index < 0 || index >= LEVELS.length) index = this.readSavedLevelIndex();
     this.levelIndex = Phaser.Math.Clamp(index, 0, LEVELS.length - 1);
-    this.level = LEVELS[this.levelIndex];
+    // The finale freezes one patrol. Its definition must survive retries and New Cycle+.
+    const definition = LEVELS[this.levelIndex];
+    this.level = { ...definition, obstacles: definition.obstacles.map(data => ({ ...data })) };
     this.newCyclePlus = Boolean(data.newCyclePlus);
     this.runTimeMs = Math.max(0, Number(data.runTimeMs) || 0);
     this.finaleStarted = false;
@@ -83,7 +85,20 @@ export class GameScene extends Phaser.Scene {
     this.mobileInput = { left: false, right: false, jump: false };
     this.jumpCutApplied = false;
     this.checkpointX = resolveCheckpointX(this.level, data.checkpointX);
-    this.checkpointActivated = false;
+    this.checkpointState = this.checkpointX !== null ? data.checkpointState : null;
+    this.arzonCoreDetail = null;
+    this.pushiAnchorBridge = null;
+    this.pushiAnchorCooldownUntil = 0;
+    this.pushiCommandTarget = null;
+    this.pushiRelaySensorId = null;
+    this.pushiPrison = null;
+    this.lampFocusActive = false;
+    this.finalActText = null;
+    this.levelIntroTexts = null;
+    this.resultPanel = null;
+    this.facing = 1;
+    this.lastFootstepTime = 0;
+    this.lastStatus = "";
   }
 
   create() {
@@ -119,25 +134,33 @@ export class GameScene extends Phaser.Scene {
     this.createKeyboardControls();
     this.createCollisions();
     this.createHitboxDebug();
-    this.createLevelIntro();
+    if (!this.checkpointState) this.createLevelIntro();
+    // The world uses a fixed vertical field of view. Controls stay in CSS pixels.
+    this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    this.restoreCheckpoint();
+    for (const object of this.children.list) {
+      (object.scrollFactorX === 0 ? this.cameras.main : this.uiCamera).ignore(object);
+    }
     this.scale.on("resize", this.handleResize, this);
     this.handleResize({ width: this.scale.width, height: this.scale.height });
     this.updateAllBridges();
     this.levelStartTime = this.time.now;
     this.soundFX?.setLevelAtmosphere?.(this.levelIndex);
     this.soundFX?.startAmbient?.();
-    this.cameras.main.fadeIn(450, 7, 7, 20);
+    this.cameras.main.fadeIn(320, 7, 7, 20);
     this.events.once("shutdown", this.handleShutdown, this);
-    this.events.once("destroy", this.handleShutdown, this);
+    // Shutdown also runs before scene destruction. Never accumulate per-run destroy hooks.
     this.input.on("pointerup", this.handlePointerUp, this);
     this.input.on("pointerupoutside", this.handlePointerUp, this);
     this.input.on("gameout", this.handleAllPointersUp, this);
     this.input.on("pointermove", this.handleLampPointerMove, this);
-    this.input.on("drag", this.handleLampDrag, this);
-    this.input.on("dragend", this.handleLampDragEnd, this);
-    this.windowBlurHandler = () => this.releaseAllInput();
+    this.input.on("pointercancel", this.handlePointerUp, this);
+    this.windowBlurHandler = () => {
+      this.releaseAllInput();
+      if (!this.paused && !this.sdk?.platformPaused) this.togglePause();
+    };
     this.visibilityChangeHandler = () => {
-      if (document.visibilityState === "hidden") this.releaseAllInput();
+      if (document.visibilityState === "hidden") this.windowBlurHandler();
     };
     window.addEventListener("blur", this.windowBlurHandler);
     document.addEventListener("visibilitychange", this.visibilityChangeHandler);
@@ -146,8 +169,7 @@ export class GameScene extends Phaser.Scene {
       ["pointerupoutside", this.handlePointerUp],
       ["gameout", this.handleAllPointersUp],
       ["pointermove", this.handleLampPointerMove],
-      ["drag", this.handleLampDrag],
-      ["dragend", this.handleLampDragEnd]
+      ["pointercancel", this.handlePointerUp]
     );
   }
 
@@ -170,39 +192,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   createBackdrop() {
-    const { width, height, background } = this.level.world;
-    const graphics = this.add.graphics().setDepth(-20);
-    this.backdropGraphics = graphics;
-    graphics.fillGradientStyle(background ?? 0x09091b, 0x101333, 0x171044, 0x080817, 1);
-    graphics.fillRect(0, 0, width, height);
-    graphics.lineStyle(1, 0x7584df, 0.08);
-    for (let x = 0; x < width; x += 80) graphics.lineBetween(x, 0, x, height);
-    for (let y = 0; y < height; y += 80) graphics.lineBetween(0, y, width, y);
-    const farRuins = this.add.graphics().setDepth(-18).setScrollFactor(0.12, 0.22);
-    farRuins.fillStyle(0x20234f, 0.34);
-    for (let x = -40; x < width + 180; x += 190) {
-      const h = Phaser.Math.Between(65, 150);
-      farRuins.fillRect(x, 430 - h, Phaser.Math.Between(55, 115), h);
-      farRuins.fillStyle(0x080a20, 0.72);
-      farRuins.fillRect(x + 14, 430 - h + 22, 9, 24);
-      farRuins.fillStyle(0x20234f, 0.34);
-    }
-    const midRuins = this.add.graphics().setDepth(-17).setScrollFactor(0.3, 0.38);
-    for (let x = 40; x < width + 220; x += 280) {
-      midRuins.fillStyle(0x29285c, 0.28);
-      midRuins.fillTriangle(x, 430, x + 55, 300, x + 110, 430);
-      midRuins.fillStyle(0x4b4a8b, 0.18);
-      midRuins.fillTriangle(x + 28, 430, x + 55, 300, x + 80, 430);
-    }
-    const mist = this.add.graphics().setDepth(-16).setScrollFactor(0.52, 0.68);
-    for (let i = 0; i < 8; i++) {
-      mist.fillStyle(i % 2 ? 0x7256d8 : 0x4c9bd0, 0.035);
-      mist.fillEllipse(i * width / 7, 420 + Math.sin(i) * 22, 300, 74);
-    }
+    const { width, height } = this.level.world;
+    this.valley = this.textures.exists("valley")
+      ? this.add.image(0, 0, "valley").setOrigin(0).setDepth(-22)
+      : null;
+    const wash = [0x040828, 0x160b3c, 0x290e36, 0x341833][this.level.chapter - 1];
+    this.horizon = this.add.rectangle(0, 0, width, height, wash, 0.22).setOrigin(0).setDepth(-21);
+    // Keep silhouettes and chapter-specific landmarks in a nearer plane.
     const chapterIndex = Phaser.Math.Clamp(Math.ceil(this.level.id / 5) - 1, 0, 3);
     const chapterTheme = CHAPTERS[chapterIndex].theme;
     const chapterAccent = chapterTheme.accent;
-    const ancientSigil = this.add.graphics().setDepth(-19).setScrollFactor(0.16, 0.28);
+    const ancientSigil = this.add.graphics().setDepth(-19).setScrollFactor(0.16, 1).setAlpha(0.55);
     ancientSigil.lineStyle(2, chapterAccent, 0.13);
     ancientSigil.strokeCircle(width * 0.72, 292, 126);
     ancientSigil.lineStyle(1, chapterAccent, 0.09);
@@ -211,7 +211,7 @@ export class GameScene extends Phaser.Scene {
     ancientSigil.lineBetween(width * 0.72, 108, width * 0.72, 476);
     ancientSigil.lineStyle(3, chapterAccent, 0.08);
     ancientSigil.strokeCircle(width * 0.72, 292, 76);
-    const monoliths = this.add.graphics().setDepth(-14).setScrollFactor(0.42, 0.58);
+    const monoliths = this.add.graphics().setDepth(-14).setScrollFactor(0.42, 1).setY(72).setAlpha(0.52);
     for (let i = 0; i < 7; i++) {
       const x = 70 + i * (width / 6);
       const h = 90 + ((i * 47 + this.level.id * 13) % 105);
@@ -228,7 +228,7 @@ export class GameScene extends Phaser.Scene {
       monoliths.fillCircle(x + 1, 432 - h + 18, 2.2);
     }
     // Each chapter gets a distinct architectural silhouette, not just a color swap.
-    const landmarks = this.add.graphics().setDepth(-13).setScrollFactor(0.48, 0.6);
+    const landmarks = this.add.graphics().setDepth(-13).setScrollFactor(0.48, 1).setY(68).setAlpha(0.6);
     for (let index = 0; index < 5; index++) {
       const x = 150 + index * (width / 5);
       const baseY = 432;
@@ -284,10 +284,39 @@ export class GameScene extends Phaser.Scene {
       stars.fillStyle(0x9dbdff, Phaser.Math.FloatBetween(0.12, 0.45));
       stars.fillCircle(x, y, Phaser.Math.FloatBetween(0.5, 1.5));
     }
-    this.add.text(34, 34, "LOOP  /  " + String(this.level.id).padStart(2, "0"), {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900",
-      color: "#7386c7"
-    }).setScrollFactor(0).setDepth(40);
+    this.motes = Array.from({ length: 28 }, (_, i) => ({
+      x: (i * 197 + this.level.id * 83) % width,
+      y: 180 + (i * 91) % 303,
+      phase: i * 2.4, speed: 0.0007 + i % 4 * 0.00018
+    }));
+    this.moteGraphics = this.add.graphics().setDepth(-5);
+  }
+
+  layoutWorld(width, height) {
+    const { width: worldWidth, height: worldHeight } = this.level.world;
+    const camera = this.cameras.main;
+    const zoom = height / worldHeight;
+    const viewWidth = width / zoom;
+    const gutter = Math.max(0, (viewWidth - worldWidth) / 2);
+    camera.setViewport(0, 0, width, height);
+    this.uiCamera.setViewport(0, 0, width, height);
+    if (!this.finaleStarted) camera.setZoom(zoom);
+    camera.setBounds(-gutter, 0, worldWidth + 2 * gutter, worldHeight);
+    if (!this.finaleStarted) {
+      camera.centerOn(this.lampFocusActive ? this.lamp.x : this.player.x, worldHeight / 2);
+    }
+    this.horizon.setPosition(-gutter, 0).setSize(worldWidth + 2 * gutter, worldHeight);
+    if (this.valley) {
+      const parallax = 0.19;
+      const span = viewWidth + Math.max(0, worldWidth - viewWidth) * parallax;
+      const scale = Math.max(span / this.valley.width, worldHeight / this.valley.height);
+      const overflow = (this.valley.width * scale - span) / 2;
+      // Preserve the parallax origin even when the camera is zoomed out.
+      this.valley.setScale(scale).setScrollFactor(parallax, 1)
+        .setPosition(-overflow - gutter + (width - viewWidth) * (1 - parallax) / 2,
+          (worldHeight - this.valley.height * scale) * 0.32);
+    }
+    this.lamp.input.hitArea.radius = Math.max(40, 26 / zoom);
   }
 
   createCheckpoints() {
@@ -303,7 +332,7 @@ export class GameScene extends Phaser.Scene {
       rune.lineBetween(x - 7, y, x + 7, y);
       rune.lineBetween(x, y - 7, x, y + 7);
       this.tweens.add({ targets: glow, alpha: { from: 0.06, to: 0.22 }, scale: { from: 0.88, to: 1.18 }, duration: 1450, yoyo: true, repeat: -1 });
-      const activated = this.checkpointX === x;
+      const activated = this.checkpointX !== null && x <= this.checkpointX;
       if (activated) {
         glow.setFillStyle(0x58eaff, 0.24);
         ring.setStrokeStyle(3, 0x8df4ff, 1);
@@ -312,7 +341,7 @@ export class GameScene extends Phaser.Scene {
       return { x, y, glow, ring, core, rune, activated, index };
     });
     this.checkpointToast = this.add.text(this.scale.width / 2, 84, this.language === "ru" ? "ТОЧКА СОХРАНЕНИЯ" : "CHECKPOINT REACHED", {
-      fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "900",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "13px", fontStyle: "900",
       color: "#b9f5ff", stroke: "#08091b", strokeThickness: 4,
       letterSpacing: 2, align: "center"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(70).setAlpha(0);
@@ -323,7 +352,18 @@ export class GameScene extends Phaser.Scene {
     const body = this.player.body;
     if (!(body.blocked.down || body.touching.down)) return;
     const reached = findReachedCheckpoint(this.checkpoints, this.player.x, true, this.checkpointX, 30);
-    if (!reached) return;
+    if (!reached || reached.x <= (this.checkpointX ?? 0)) return;
+    const passed = this.bridges.filter(item => item.gap.x + item.gap.width <= reached.x);
+    if (!passed.every(item => this.crossedBridges.has(item.id))) return;
+    // Keep only completed crossings and permanent switches. A timed shadow or
+    // a partially charged sensor must never become permanent on respawn.
+    this.checkpointState = {
+      crossed: passed.map(item => item.id),
+      locked: passed.filter(item => item.fixed).map(item => [item.id, item.fixedShadow]),
+      sensors: this.sensorObjects.filter(sensor => sensor.activated && !sensor.data.holdToMaintain)
+        .map(sensor => sensor.data.id),
+      lamp: { x: this.lamp.x, y: this.lamp.y }
+    };
     reached.activated = true;
     this.checkpointX = reached.x;
     reached.glow.setFillStyle(0x58eaff, 0.24);
@@ -335,6 +375,23 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: this.checkpointToast, alpha: 0, delay: 1250, duration: 450 });
   }
 
+  restoreCheckpoint() {
+    const saved = this.checkpointState;
+    if (!saved) return;
+    this.lamp.setPosition(saved.lamp.x, saved.lamp.y);
+    for (const id of saved.crossed) this.crossedBridges.add(id);
+    for (const sensor of this.sensorObjects) {
+      if (saved.sensors.includes(sensor.data.id)) this.activateSensor(sensor, true);
+    }
+    for (const [id, shadow] of saved.locked) {
+      const item = this.bridges.find(bridge => bridge.id === id);
+      if (item && shadow?.active) {
+        item.fixed = true;
+        item.fixedShadow = shadow;
+      }
+    }
+  }
+
   createWorldGeometry() {
     const groundY = this.level.world.groundY;
     this.gaps = this.level.gaps ?? [];
@@ -343,23 +400,25 @@ export class GameScene extends Phaser.Scene {
       const platform = this.add.rectangle(
         data.x + data.width / 2, data.y + data.height / 2,
         data.width, data.height, 0x20264f, 1
-      ).setStrokeStyle(2, 0x5669b6, 0.8).setDepth(2);
+      ).setFillStyle(0x050b20, 1).setDepth(2);
       this.physics.add.existing(platform, true);
       platform.body.setSize(data.width, data.height);
       this.platforms.push(platform);
-      const edge = this.add.graphics().setDepth(3);
-      edge.lineStyle(2, 0x69eaff, 0.42);
-      edge.lineBetween(data.x, data.y, data.x + data.width, data.y);
-      for (let x = data.x + 28; x < data.x + data.width; x += 96) {
-        edge.fillStyle(0x72eaff, 0.35);
-        edge.fillCircle(x, data.y + 15, 1.5);
+      if (this.textures.exists("stone")) {
+        // Crop the last tile instead of stretching narrow islands or covering a gap.
+        const unit = 0.58;
+        const tileWidth = this.textures.get("stone").getSourceImage().width * unit;
+        for (let dx = 0; dx < data.width; dx += tileWidth) {
+          const strip = this.add.image(data.x + dx, data.y - 228 * unit, "stone")
+            .setOrigin(0).setScale(unit).setDepth(3);
+          strip.setCrop(0, 0, Math.min(strip.width, (data.width - dx) / unit), strip.height);
+        }
       }
+      this.add.rectangle(data.x, data.y, data.width, 2, 0x90f4ff, 0.62).setOrigin(0).setDepth(4);
     }
     for (const gap of this.gaps) {
-      const warning = this.add.rectangle(gap.x + gap.width / 2, groundY + 42, gap.width, 84, 0x080817, 0.94).setDepth(1);
-      warning.setStrokeStyle(1, 0x6e5cb7, 0.18);
-      const glow = this.add.rectangle(gap.x + gap.width / 2, groundY + 3, gap.width, 5, 0x7a62ff, 0.3).setDepth(4);
-      this.tweens.add({ targets: glow, alpha: { from: 0.12, to: 0.5 }, duration: 1100, yoyo: true, repeat: -1 });
+      this.add.rectangle(gap.x, groundY, gap.width, gap.height, 0x050619, 0.53)
+        .setOrigin(0).setDepth(1);
     }
     this.worldGroundY = groundY;
   }
@@ -372,24 +431,6 @@ export class GameScene extends Phaser.Scene {
     for (const platform of this.level.platforms ?? []) {
       const left = platform.x;
       const right = platform.x + platform.width;
-      graphics.lineStyle(1, 0x91a9ed, 0.14);
-      graphics.lineBetween(left + 8, groundY + 18, right - 8, groundY + 18);
-      graphics.lineStyle(1, 0x7186ca, 0.12);
-      graphics.lineBetween(left + 12, groundY + 54, right - 12, groundY + 54);
-      graphics.lineBetween(left + 12, groundY + 82, right - 12, groundY + 82);
-      for (let x = left + 34; x < right - 18; x += 112) {
-        const seed = Math.floor(x / 112) + this.level.id * 3;
-        graphics.lineStyle(1, accent, 0.18);
-        graphics.lineBetween(x, groundY + 24, x, groundY + 38 + (seed % 3) * 5);
-        graphics.lineBetween(x - 5, groundY + 30, x + 5, groundY + 30);
-        graphics.fillStyle(accent, 0.28);
-        graphics.fillCircle(x, groundY + 22, 1.6);
-        if (seed % 2 === 0) {
-          graphics.lineStyle(1, 0x8296d8, 0.13);
-          graphics.lineBetween(x + 20, groundY + 64, x + 31, groundY + 58);
-          graphics.lineBetween(x + 31, groundY + 58, x + 42, groundY + 67);
-        }
-      }
       graphics.lineStyle(2, accent, 0.22);
       graphics.lineBetween(left + 4, groundY + 4, left + 4, groundY + 30);
       graphics.lineBetween(right - 4, groundY + 4, right - 4, groundY + 30);
@@ -430,9 +471,11 @@ export class GameScene extends Phaser.Scene {
         .setStrokeStyle(1, 0xc5faff, 0.18).setDepth(8);
       const detail = this.add.graphics().setPosition(art.x, art.y).setDepth(9);
       if (data.type === "crystal") {
+        art.setVisible(false);
+        core.setVisible(false);
         const halfW = data.width * 0.48;
         const halfH = data.height * 0.5;
-        detail.fillStyle(color, 0.22);
+        detail.fillStyle(0x0b2548, 0.88);
         detail.beginPath();
         detail.moveTo(0, -halfH);
         detail.lineTo(halfW * 0.82, -halfH * 0.3);
@@ -444,7 +487,13 @@ export class GameScene extends Phaser.Scene {
         detail.fillPath();
         detail.lineStyle(2, 0xdafaff, 0.82);
         detail.strokePath();
-        detail.fillStyle(0xf4ffff, 0.24);
+        detail.fillStyle(color, 0.72);
+        detail.fillTriangle(-halfW, halfH * 0.18, 0, -halfH, 0, halfH);
+        detail.fillStyle(color, 0.58);
+        detail.fillTriangle(0, -halfH, halfW, halfH * 0.18, 0, halfH * 0.15);
+        detail.fillStyle(0xffffff, 0.76);
+        detail.fillTriangle(-halfW * 0.82, -halfH * 0.3, 0, -halfH, -halfW * 0.38, -halfH * 0.18);
+        detail.fillStyle(0xf4ffff, 0.58);
         detail.fillTriangle(0, -halfH + 5, halfW * 0.68, -halfH * 0.28, 0, halfH * 0.08);
         detail.fillStyle(0x172b58, 0.22);
         detail.fillTriangle(0, halfH * 0.08, halfW, halfH * 0.18, 0, halfH - 3);
@@ -452,9 +501,9 @@ export class GameScene extends Phaser.Scene {
         detail.lineBetween(0, -halfH + 5, 0, halfH - 4);
         detail.lineBetween(-halfW * 0.48, -halfH * 0.12, 0, halfH * 0.08);
         detail.lineBetween(halfW * 0.48, -halfH * 0.12, 0, halfH * 0.08);
-        detail.fillStyle(0xffffff, 0.78);
-        detail.fillCircle(-halfW * 0.3, -halfH * 0.2, 2);
-        detail.fillCircle(halfW * 0.3, -halfH * 0.2, 2);
+        detail.fillStyle(0xffffff, 0.98);
+        detail.fillTriangle(-5, 0, 0, -9, 5, 0);
+        detail.fillTriangle(-5, 0, 0, 9, 5, 0);
       } else {
         detail.fillStyle(color, 0.12);
         detail.fillRect(-data.width / 2, -data.height / 2, data.width, data.height);
@@ -514,28 +563,44 @@ export class GameScene extends Phaser.Scene {
     const start = this.level.lampStart;
     const bounds = this.level.lampBounds;
     this.lampBounds = bounds;
-    this.lampGlow = this.add.circle(start.x, start.y, 112, 0x4bdfff, 0.045).setDepth(9);
-    this.lampCoreGlow = this.add.circle(start.x, start.y, 36, 0x72eaff, 0.12).setDepth(11);
-    this.tweens.add({ targets: this.lampGlow, scale: { from: 0.92, to: 1.16 }, alpha: { from: 0.035, to: 0.09 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (!this.textures.exists("radiance")) {
+      const texture = this.textures.createCanvas("radiance", 256, 256);
+      const ctx = texture.getContext();
+      const halo = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      halo.addColorStop(0, "#fffbde");
+      halo.addColorStop(0.18, "#ffcd76a6");
+      halo.addColorStop(0.46, "#ff983934");
+      halo.addColorStop(1, "#fdb66800");
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, 256, 256);
+      texture.refresh();
+    }
+    this.lampGlow = this.add.image(start.x, start.y, "radiance").setDepth(9).setBlendMode(Phaser.BlendModes.ADD);
+    this.lampCoreGlow = this.add.image(start.x, start.y, "radiance").setDepth(11);
+    this.tweens.add({ targets: this.lampGlow, scale: { from: 0.78, to: 1.06 }, alpha: { from: 0.54, to: 0.82 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.lamp = this.add.container(start.x, start.y).setDepth(12);
     const lampGraphic = this.add.graphics();
-    lampGraphic.fillStyle(0x55eaff, 0.16); lampGraphic.fillCircle(0, 0, 31);
-    lampGraphic.fillStyle(0xa8f8ff, 1); lampGraphic.fillCircle(0, 0, 11);
-    lampGraphic.lineStyle(3, 0x7eeeff, 1); lampGraphic.strokeCircle(0, 0, 20);
-    lampGraphic.lineStyle(1, 0xffffff, 0.7); lampGraphic.strokeCircle(0, 0, 27);
+    lampGraphic.fillStyle(0xffe6a3, 1).fillCircle(0, 0, 16);
+    lampGraphic.fillStyle(0xfffef2, 1).fillCircle(-1, -1, 13);
+    lampGraphic.lineStyle(1.7, 0xffe6af, 0.92).strokeCircle(0, 0, 23);
+    lampGraphic.lineStyle(1, 0xffe6af, 0.7).strokeEllipse(0, 0, 71, 37);
+    lampGraphic.fillStyle(0xfff5bd, 1).fillCircle(35, 0, 3).fillCircle(-35, 0, 2);
     this.lamp.add(lampGraphic);
+    this.tweens.add({ targets: lampGraphic, angle: 360, duration: 9000, repeat: -1 });
     this.lamp.setSize(58, 58);
     // Generous circular hit area: the bright center and the whole orb are easy to grab.
     this.lamp.setInteractive(new Phaser.Geom.Circle(0, 0, 46), Phaser.Geom.Circle.Contains);
-    this.input.setDraggable(this.lamp);
+    this.lampPointer = null;
     this.lampDragPointerId = null;
     this.lamp.on("pointerdown", pointer => {
-      if (this.transitioning || this.dead || this.completed) return;
+      if (this.transitioning || this.paused || this.dead || this.completed || this.lampDragPointerId !== null) return;
       this.lampDragPointerId = pointer.id;
+      this.lampPointer = pointer;
+      this.lampPressX = pointer.x;
+      this.lampPressY = pointer.y;
       this.soundFX?.beginLampFeedback?.();
+      this.dismissIntro();
     });
-    this.lamp.on("pointerup", pointer => { if (this.lampDragPointerId === pointer.id) this.lampDragPointerId = null; });
-    this.lamp.on("pointerupoutside", pointer => { if (this.lampDragPointerId === pointer.id) { this.lampDragPointerId = null; this.soundFX?.stopLampFeedback?.(); } });
     this.rayGraphics = this.add.graphics().setDepth(10);
     this.shadowGraphics = this.add.graphics().setDepth(4);
     this.lightDustGraphics = this.add.graphics().setDepth(10);
@@ -552,13 +617,16 @@ export class GameScene extends Phaser.Scene {
     this.player.setVisible(false);
     this.player.setSize(PLAYER_WIDTH, PLAYER_HEIGHT);
     // Align the invisible physics capsule with Arzon's visible feet.
-    this.player.setOffset((this.player.width - PLAYER_WIDTH) / 2, 104);
-    this.player.setCollideWorldBounds(false);
+    this.player.setOffset((this.player.width - PLAYER_WIDTH) / 2, this.player.height / 2 + 46 - PLAYER_HEIGHT);
+    this.physics.world.setBoundsCollision(true, true, true, false);
+    this.player.setCollideWorldBounds(true);
     this.player.setGravityY(1050);
     this.player.setMaxVelocity(PLAYER_SPEED, 900);
     this.player.setDragX(PLAYER_DRAG);
     this.player.setBounce(0);
     this.playerVisual = this.add.container(spawnX, start.y).setDepth(20);
+    this.mantle = this.add.graphics();
+    this.playerVisual.add(this.mantle);
     this.arzon = this.add.image(0, 0, "arzon").setDisplaySize(61.3, 92);
     this.arzonBaseScaleX = this.arzon.scaleX;
     this.arzonBaseScaleY = this.arzon.scaleY;
@@ -571,7 +639,7 @@ export class GameScene extends Phaser.Scene {
     this.landingDustGraphics = this.add.graphics().setDepth(19);
     this.landingDust = [];
     this.playerVisual.setScale(1);
-    this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
+    this.cameras.main.startFollow(this.player, false, 0.11, 0.11);
     this.wasGrounded = false;
     this.landSquash = 0;
   }
@@ -588,7 +656,7 @@ export class GameScene extends Phaser.Scene {
       localProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
     } catch {}
     const encounter = shouldShowPushiRescue(this.level.id, this.progressData, localProgress);
-    const spawnX = encounter ? 760 : start.x - 55;
+    const spawnX = encounter ? 760 : (this.checkpointX ?? start.x) - 55;
     const spawnY = encounter ? this.worldGroundY - 25 : start.y + 21;
     this.pushiDiscovered = !encounter;
     this.pushiShadow = this.add.ellipse(spawnX, this.worldGroundY + 4, 26, 5.5, 0x050611, 0.62)
@@ -677,7 +745,7 @@ export class GameScene extends Phaser.Scene {
 
   commandPushiAnchor() {
     if (!this.pushi || !this.pushiDiscovered || this.level.id < 10 || this.transitioning || this.paused) return false;
-    const now = this.time.now;
+    const now = this.levelElapsed;
     if (now < this.pushiAnchorCooldownUntil) {
       this.showCompanionMessage(t("companion.cooldown", this.language));
       return false;
@@ -760,37 +828,34 @@ export class GameScene extends Phaser.Scene {
   createHud() {
     const width = this.scale.width;
     this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(50);
-    this.hudTitle = this.add.text(26, 22, this.localizedLevel.title.toUpperCase(), {
-      fontFamily: "Nunito, sans-serif", fontSize: "15px", fontStyle: "900", color: "#e3f7ff",
+    const heading = String(this.level.id).padStart(2, "0") + "   " + this.localizedLevel.title.toUpperCase();
+    this.hudTitle = this.add.text(20, 17, heading + (this.newCyclePlus ? "  +" : ""), {
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "15px", fontStyle: "900", color: "#e3f7ff",
       shadow: { color: "#5a7cff", blur: 12, fill: true }
     });
     this.hud.add(this.hudTitle);
-    this.objectiveText = this.add.text(26, 47, this.localizedLevel.description || this.level.description, {
-      fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "800", color: "#8ea5d8"
-    });
-    this.hud.add(this.objectiveText);
-    if (this.newCyclePlus) {
-      this.hud.add(this.add.text(width / 2, 22, t("game.newCyclePlus", this.language), {
-        fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "900",
-        color: "#ffd99a", stroke: "#17102f", strokeThickness: 3
-      }).setOrigin(0.5));
-    }
     this.hudButtons = {};
-    this.hudButtons.hint = this.createHudButton(width / 2 - 150, 30, 88, 30, t("game.hint", this.language), () => this.showGameplayHint());
-    if (this.level.id === 3) {
-      this.lampFocusButton = this.createHudButton(width / 2 - 48, 30, 76, 30, t("game.light", this.language), () => this.toggleLampFocus());
-      this.hudButtons.lamp = this.lampFocusButton;
-    }
+    this.hudButtons.hint = this.createHudButton(width / 2 - 150, 30, 88, 38, t("game.hint", this.language), () => this.showGameplayHint());
+    this.lampFocusButton = this.createHudButton(width / 2 - 48, 30, 76, 38, t("game.light", this.language), () => this.toggleLampFocus());
+    this.hudButtons.lamp = this.lampFocusButton;
     this.shadowStatusText = this.add.text(width / 2 + 74, 30, t("game.path", this.language, { crossed: 0, total: this.bridges.length }), {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "900", color: "#8da8dd"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "13px", fontStyle: "900", color: "#c5e1ff", stroke: "#08091b", strokeThickness: 3
     }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
     this.hud.add(this.shadowStatusText);
     this.hintText = this.add.text(width / 2, this.scale.height - 24, "", {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "11px", fontStyle: "900",
       color: "#e8faff", backgroundColor: "#0b1230cc", padding: { x: 12, y: 7 },
       align: "center", wordWrap: { width: Math.min(720, width - 48) }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(58).setAlpha(0);
     this.hud.add(this.hintText);
+    this.tutorialText = null;
+    if (this.level.id === 1) {
+      this.tutorialText = this.add.text(width / 2, this.scale.height - 32, "", {
+        fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "15px", fontStyle: "800",
+        color: "#fff2bc", stroke: "#041329", strokeThickness: 4, align: "center"
+      }).setOrigin(0.5);
+      this.hud.add(this.tutorialText);
+    }
     this.hudButtons.restart = this.createHudButton(width - 310, 30, 76, 30, t("game.restart", this.language), () => this.restartLevel());
     this.hudButtons.menu = this.createHudButton(width - 222, 30, 68, 30, t("game.menu", this.language), () => this.returnToMenu());
     this.hudButtons.pause = this.createHudButton(width - 140, 30, 76, 30, t("game.pause", this.language), () => this.togglePause());
@@ -801,15 +866,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   createHudButton(x, y, width, height, label, callback) {
+    height = Math.max(38, height);
     const visual = this.add.graphics().setPosition(x, y);
     visual.fillStyle(0x171e48, 0.92); visual.fillRoundedRect(-width / 2, -height / 2, width, height, 8);
     visual.lineStyle(1, 0x6e91e8, 0.68); visual.strokeRoundedRect(-width / 2, -height / 2, width, height, 8);
     const text = this.add.text(x, y, label, {
-      fontFamily: "Nunito, sans-serif", fontSize: "9px", fontStyle: "900", color: "#e6faff"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "12px", fontStyle: "850", color: "#e6faff"
     }).setOrigin(0.5);
-    const zone = this.add.zone(x, y, width, height).setInteractive({ useHandCursor: true });
+    text.setScale(Math.min(1, (width - 7) / text.width));
+    const zone = this.add.zone(x, y, width, Math.max(height, 44)).setInteractive({ useHandCursor: true });
     zone.on("pointerdown", pointer => {
-      if (pointer.button !== 0 || this.transitioning) return;
+      if (pointer.button !== 0 || this.transitioning || this.paused || this.completed || this.dead) return;
       this.unlockAudio();
       callback();
     });
@@ -829,8 +896,14 @@ export class GameScene extends Phaser.Scene {
   handleResize(gameSize) {
     const width = Math.max(320, gameSize?.width ?? this.scale.width);
     const height = Math.max(240, gameSize?.height ?? this.scale.height);
-    this.cameras.main.setViewport(0, 0, width, height);
-    const layout = getHudLayout(width);
+    this.layoutWorld(width, height);
+    const css = getComputedStyle(document.documentElement);
+    const safeL = parseFloat(css.getPropertyValue("--safe-left")) || 0;
+    const safeR = parseFloat(css.getPropertyValue("--safe-right")) || 0;
+    this.safeInset = Math.max(safeL, safeR);
+    const inset = Math.min(this.safeInset, Math.max(0, (width - 568) / 2));
+    const layout = getHudLayout(width - inset * 2);
+    for (const key of Object.keys(layout)) if (key.endsWith("X")) layout[key] += inset;
     this.positionHudButton(this.hudButtons?.hint, layout.hintX, 30);
     this.positionHudButton(this.hudButtons?.lamp, layout.lampX, 30);
     this.positionHudButton(this.hudButtons?.restart, layout.restartX, 30);
@@ -846,15 +919,27 @@ export class GameScene extends Phaser.Scene {
       if (visible) button.zone.setInteractive({ useHandCursor: true });
       else button.zone.disableInteractive();
     }
-    this.hudTitle?.setVisible(!layout.narrow);
-    this.objectiveText?.setVisible(!layout.narrow);
-    this.shadowStatusText?.setPosition(layout.statusX, layout.statusY);
-    this.hintText?.setPosition(width / 2, height - 24);
+    this.hudTitle.setVisible(!layout.narrow).setX(inset + 20);
+    this.hudTitle.setScale(Math.min(1, (layout.hintX - 72 - inset) / this.hudTitle.width));
+    this.shadowStatusText.setPosition(layout.statusX, layout.narrow ? 30 : layout.statusY);
+    const reserve = this.touchControls?.length ? 2 * (this.safeInset + 163) : 44;
+    const available = Math.max(160, Math.min(650, width - reserve));
+    const y = height - Math.min(44, height * 0.083);
+    this.tutorialText?.setPosition(width / 2, y).setWordWrapWidth(available);
+    this.hintText.setPosition(width / 2, y).setWordWrapWidth(available - 24);
+    this.checkpointToast?.setPosition(width / 2, this.finalActText ? 104 : 75);
+    this.finalActText?.setPosition(width / 2, 67);
+    for (const panel of [this.pauseOverlay, this.resultPanel]) {
+      if (!panel) continue;
+      panel.setPosition(width / 2, height / 2).setScale(Math.min(1, (height - 12) / panel.panelHeight, (width - 16) / panel.panelWidth));
+    }
     this.layoutTouchControls(width, height);
     if (this.levelIntroTexts) {
-      this.levelIntroTexts[0]?.setPosition(width / 2, height * 0.225);
-      this.levelIntroTexts[1]?.setPosition(width / 2, height * 0.282);
-      this.levelIntroTexts[2]?.setPosition(width / 2, height * 0.332);
+      const top = Math.max(height * 0.20, this.finalActText ? 98 : 75);
+      this.levelIntroTexts[0].setPosition(width / 2, top);
+      this.levelIntroTexts[1].setPosition(width / 2, top + Math.max(24, height * 0.05));
+      this.levelIntroTexts[2].setPosition(width / 2, top + Math.max(54, height * 0.10))
+        .setWordWrapWidth(Math.min(690, width * 0.63)).setVisible(height >= 370);
     }
   }
 
@@ -865,10 +950,10 @@ export class GameScene extends Phaser.Scene {
     camera.stopFollow();
     if (this.lampFocusActive) {
       // Recenter on the lamp so it remains reachable after the player has moved far right.
-      camera.pan(this.lamp.x, this.lamp.y, 420, "Sine.easeInOut");
+      camera.startFollow(this.lamp, false, 0.14, 0.14);
       this.lampFocusButton.label.setText(t("game.arzon", this.language));
     } else {
-      camera.startFollow(this.player, true, 0.08, 0.08);
+      camera.startFollow(this.player, false, 0.14, 0.14);
       this.lampFocusButton.label.setText(t("game.light", this.language));
     }
   }
@@ -878,7 +963,8 @@ export class GameScene extends Phaser.Scene {
     if (crystal?.data.patrol) {
       const patrol = crystal.data.patrol;
       const axis = patrol.axis === "y" ? "y" : "x";
-      crystal[axis] = Number(patrol.start);
+      // Hints are computed at the authored coordinates, not the patrol midpoint.
+      crystal[axis] = crystal.data[axis];
       crystal.heldForCrossing = true;
       crystal.art.setPosition(crystal.x + crystal.width / 2, crystal.y + crystal.height / 2);
       crystal.physicsBody?.updateFromGameObject();
@@ -891,6 +977,7 @@ export class GameScene extends Phaser.Scene {
 
   showGameplayHint() {
     if (!this.hintText || this.transitioning || this.dead || this.completed) return;
+    this.dismissIntro();
     const steps = this.level.hintSteps ?? (this.level.hintPosition
       ? [{ ...this.level.hintPosition, action: "build-bridge", gapId: this.level.gaps[0]?.id }]
       : []);
@@ -952,7 +1039,7 @@ export class GameScene extends Phaser.Scene {
       graphic.fillStyle(0x20295b, 0.72); graphic.fillCircle(x, y, width / 2);
       graphic.lineStyle(2, 0x6deaff, 0.72); graphic.strokeCircle(x, y, width / 2);
       const text = this.add.text(x, y, label, {
-        fontFamily: "Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
+        fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: action === "anchor" ? "10px" : "22px", fontStyle: "900", color: "#e5fbff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(52);
       const zone = this.add.zone(x, y, width, width).setInteractive().setScrollFactor(0).setDepth(53);
       const locked = action === "anchor" && !this.pushiDiscovered;
@@ -986,8 +1073,9 @@ export class GameScene extends Phaser.Scene {
 
   layoutTouchControls(width = this.scale.width, height = this.scale.height) {
     for (const control of this.touchControls ?? []) {
-      const x = control.action === "left" ? 56 : control.action === "right" ? 124 : control.action === "anchor" ? width - 160 : width - 68;
-      const y = height - (control.action === "jump" || control.action === "anchor" ? 66 : 62);
+      const inset = this.safeInset || 0;
+      const x = control.action === "left" ? inset + 43 : control.action === "right" ? inset + 109 : control.action === "anchor" ? width - inset - 122 : width - inset - 46;
+      const y = height - Math.min(54, Math.max(42, height * 0.105));
       const radius = control.width / 2;
       control.graphic.clear();
       control.graphic.fillStyle(0x20295b, 0.72);
@@ -1000,7 +1088,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   hasGroundSupport(x) {
-    if ((this.platforms ?? []).some(platform => x >= platform.x && x <= platform.x + platform.width)) return true;
+    if (this.level.platforms.some(platform => x >= platform.x && x <= platform.x + platform.width)) return true;
     return (this.bridges ?? []).some(item => item.active && x >= item.gap.x && x <= item.gap.x + item.gap.width);
   }
 
@@ -1010,27 +1098,25 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     const phase = moving ? Math.sin(time / 88) : 0;
     const airborne = !grounded;
-    // Layered joints, tapered forearms and rim-lit boots turn the sprite into a readable 2.5D rig.
+    // Place the shoulders on the collar. Counter-swing the gauntlets as the boots land.
     for (const side of [-1, 1]) {
-      const swing = moving ? -phase * side * 5.2 : Math.sin(time / 430) * side * 1.2;
-      const shoulder = { x: side * 17, y: -8 + (airborne ? -2 : 0) };
-      const elbow = { x: side * (23 + swing * 0.4), y: 3 + Math.abs(swing) * 0.18 };
-      const wrist = { x: side * (26 + swing), y: 13 + Math.max(0, swing) * 0.25 };
-      g.lineStyle(11, 0x07152f, 0.92);
-      g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
-      g.lineBetween(elbow.x, elbow.y, wrist.x, wrist.y);
-      g.lineStyle(7, 0x123d78, 1);
-      g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
-      g.lineStyle(4, 0x237eb6, 0.96);
-      g.lineBetween(elbow.x - side, elbow.y - 1, wrist.x - side, wrist.y - 1);
-      g.fillStyle(0x164b86, 1);
-      g.fillCircle(shoulder.x, shoulder.y, 6.2);
-      g.fillStyle(0x0a214d, 1);
-      g.fillCircle(elbow.x, elbow.y, 4.8);
-      g.fillStyle(0x0b2555, 1);
-      g.fillCircle(wrist.x, wrist.y, 4.8);
-      g.fillStyle(0x9af5ff, 0.9);
-      g.fillCircle(wrist.x - side * 1.2, wrist.y - 1.5, 1.7);
+      const swing = moving ? -phase * side * 8 : Math.sin(time / 430) * side;
+      const shoulder = { x: side * 12, y: 1 + (airborne ? -2 : 0) };
+      const elbow = { x: side * (airborne ? 23 : 19) + swing * 0.6, y: airborne ? 3 : 11 };
+      const wrist = { x: side * (airborne ? 31 : 21) + swing, y: airborne ? -3 : 21 - Math.abs(swing) * 0.65 };
+      for (const [width, color] of [[11, 0x06102d], [8, 0x13437f], [4, 0x225991]]) {
+        g.lineStyle(width, color, 1);
+        g.lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
+        g.lineBetween(elbow.x, elbow.y, wrist.x, wrist.y);
+      }
+      g.fillStyle(0x071637, 1).fillCircle(shoulder.x, shoulder.y, 6);
+      g.fillStyle(0x1e558d, 1).fillCircle(shoulder.x, shoulder.y - 1, 5);
+      g.lineStyle(1.4, 0x76ecff, 0.95);
+      g.lineBetween(shoulder.x - 3.5, shoulder.y - 4, shoulder.x + 3.5, shoulder.y - 4);
+      g.lineBetween(elbow.x + side * 3, elbow.y, wrist.x + side * 3, wrist.y);
+      g.fillStyle(0x081b40, 1).fillCircle(wrist.x, wrist.y, 4.8);
+      g.lineStyle(1, 0x3da9f7, 1).strokeCircle(wrist.x, wrist.y, 4.8);
+      g.fillStyle(0x82faff, 1).fillCircle(wrist.x - 1, wrist.y - 1, 1.8);
     }
     for (let index = 0; index < 2; index++) {
       const side = index === 0 ? -1 : 1;
@@ -1038,7 +1124,7 @@ export class GameScene extends Phaser.Scene {
       const lift = moving ? Math.max(0, Math.cos(time / 88) * side) * 5 : 0;
       const hip = { x: side * 8, y: 20 + (airborne ? -2 : 0) };
       const knee = { x: side * 8 + swing * 0.55, y: 31 - lift * 0.35 };
-      const ankle = { x: side * 8 + swing, y: (grounded ? 40 : 34) - lift };
+      const ankle = { x: side * 8 + swing, y: (grounded ? 37 : 31) - lift - this.arzonBob };
       // Separate thigh and shin volumes with dark contact edges and cool rim light.
       g.lineStyle(12, 0x050d27, 1);
       g.lineBetween(hip.x, hip.y, knee.x, knee.y);
@@ -1068,6 +1154,32 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  drawMantle(time, moving, air) {
+    const g = this.mantle.clear();
+    const length = air ? 47 : moving ? 53 : 32;
+    const points = [];
+    for (let n = 0; n <= 9; n++) {
+      const u = n / 9;
+      const wave = Math.sin(time / 130 - 6 * u) * 5 * u;
+      const y = -5 + u * (air ? -10 : moving ? -3 : 19) + wave;
+      const x = -6 - u * length;
+      points.push({ x, y }, { x, y: y + 10 * (1 - u) });
+    }
+    const upper = points.filter((_, n) => n % 2 === 0);
+    const lower = points.filter((_, n) => n % 2 === 1).reverse();
+    g.fillStyle(0x392b93, 1).fillPoints([...upper, ...lower], true);
+    g.lineStyle(1.4, 0x9b86ff, 1).strokePoints(upper, false);
+    // Flowing flame filaments follow the head and lean against the motion.
+    for (let i = 0; i < 3; i++) {
+      const wave = Math.sin(time / 180 + i * 2.4);
+      const x = (i - 1) * 7;
+      const tip = x - (moving ? 16 : 4) + wave * 4;
+      const y = -48 - (i === 1 ? 10 : 4) + wave * 4;
+      g.fillStyle(0x1a96ff, 0.85).fillTriangle(x - 9, -31, x + 7, -30, tip, y);
+      g.fillStyle(0x8cffff, 0.9).fillTriangle(x - 4, -35, x + 3, -33, tip, y + 4);
+    }
+  }
+
   drawArzonCore(time, moving) {
     if (!this.playerVisual) return;
     if (!this.arzonCoreDetail) {
@@ -1077,17 +1189,11 @@ export class GameScene extends Phaser.Scene {
     const g = this.arzonCoreDetail;
     g.clear();
     const pulse = 1 + Math.sin(time / (moving ? 105 : 230)) * 0.08;
-    g.fillStyle(0x55eaff, 0.12);
-    g.fillCircle(0, -5, 10 * pulse);
-    g.fillStyle(0x0a2b59, 0.92);
-    g.fillCircle(0, -5, 5.4);
-    g.fillStyle(0x8cf5ff, 0.96);
-    g.fillCircle(0, -5, 3.1 * pulse);
-    g.fillStyle(0xffffff, 0.86);
-    g.fillCircle(-1.1, -6.2, 1.1);
-    g.lineStyle(1.2, 0x8feaff, 0.68);
-    g.lineBetween(-11, -15, -6, -12);
-    g.lineBetween(11, -15, 6, -12);
+    g.fillStyle(0x55eaff, 0.15).fillCircle(0, 7, 10 * pulse);
+    g.fillStyle(0x0a2b59, 0.92).fillCircle(0, 7, 5.4);
+    g.lineStyle(1, 0x8feaff).strokeCircle(0, 7, 5.4);
+    g.fillStyle(0x8cf5ff, 0.96).fillCircle(0, 7, 3.1 * pulse);
+    g.fillStyle(0xffffff, 0.98).fillCircle(-1, 6, 1.6);
   }
 
   drawPushiTail(time, moving) {
@@ -1155,10 +1261,20 @@ export class GameScene extends Phaser.Scene {
       if (!this.mobileInput.jump) this.cutJumpIfReleased();
     }
     this.refreshMobileInput();
-    if (this.lampDragPointerId === pointer.id) { this.lampDragPointerId = null; this.soundFX?.stopLampFeedback?.(); }
+    if (this.lampDragPointerId === pointer.id) {
+      // Quick swipes can end between two rendered frames.
+      if (this.lampPointer && !pointer.wasCanceled && pointer.x >= 0 && pointer.x <= this.scale.width &&
+          pointer.y >= 0 && pointer.y <= this.scale.height &&
+          Math.hypot(pointer.x - this.lampPressX, pointer.y - this.lampPressY) > 2) {
+        this.projectLampPointer(pointer);
+      }
+      this.lampPointer = null;
+      this.lampDragPointerId = null;
+      this.soundFX?.stopLampFeedback?.();
+    }
     for (const control of this.touchControls ?? []) {
       const stillPressed = [...this.pointerOwners.values()].includes(control.action);
-      control.graphic.setAlpha(stillPressed ? 1 : 0.82);
+      control.graphic.setAlpha(control.action === "anchor" && !this.pushiDiscovered ? 0 : stillPressed ? 1 : 0.78);
     }
   }
 
@@ -1168,9 +1284,11 @@ export class GameScene extends Phaser.Scene {
     this.mobileInput.right = false;
     this.mobileInput.jump = false;
     this.cutJumpIfReleased();
+    this.jumpBufferUntil = 0;
+    this.lampPointer = null;
     this.lampDragPointerId = null;
     this.soundFX?.stopLampFeedback?.();
-    for (const control of this.touchControls ?? []) control.graphic.setAlpha(0.82);
+    for (const control of this.touchControls ?? []) control.graphic.setAlpha(control.action === "anchor" && !this.pushiDiscovered ? 0 : 0.78);
   }
 
   handleAllPointersUp() {
@@ -1178,34 +1296,31 @@ export class GameScene extends Phaser.Scene {
   }
 
   moveLampTo(x, y) {
-    if (this.transitioning || this.dead || this.completed || !this.lampBounds) return;
+    if (this.transitioning || this.dead || this.completed || this.paused || !this.lampBounds) return;
     this.lamp.setPosition(
       Phaser.Math.Clamp(x, this.lampBounds.minX, this.lampBounds.maxX),
       Phaser.Math.Clamp(y, this.lampBounds.minY, this.lampBounds.maxY)
     );
     this.lampGlow.setPosition(this.lamp.x, this.lamp.y);
     this.updateAllBridges();
-    const coverage = this.bridges.reduce((maximum, item) => Math.max(maximum, Number(item.shadow?.coverage) || 0), 0);
+    const coverage = this.bridges.find(item => !this.crossedBridges.has(item.id))?.shadow?.coverage ?? 0;
     this.soundFX?.updateLampFeedback?.(coverage);
   }
 
-  // Pointer movement is handled directly so dragging works even when the pointer
-  // starts exactly on the luminous core and Phaser's drag threshold is not crossed.
   handleLampPointerMove(pointer) {
-    if (this.lampDragPointerId !== pointer.id || this.transitioning || this.dead || this.completed) return;
-    this.moveLampTo(pointer.worldX, pointer.worldY);
+    if (this.lampDragPointerId !== pointer.id || this.paused || !this.lampPointer) return;
+    if (!pointer.isDown) return this.handlePointerUp(pointer);
+    this.projectLampPointer(pointer);
   }
 
-  handleLampDrag(pointer, gameObject, dragX, dragY) {
-    if (gameObject !== this.lamp || this.transitioning || this.dead || this.completed) return;
-    if (this.lampDragPointerId !== null && pointer.id !== this.lampDragPointerId) return;
-    this.lampDragPointerId = pointer.id;
-    this.soundFX?.beginLampFeedback?.();
-    this.moveLampTo(dragX, dragY);
-  }
-
-  handleLampDragEnd(pointer, gameObject) {
-    if (gameObject === this.lamp && this.lampDragPointerId === pointer.id) { this.lampDragPointerId = null; this.soundFX?.stopLampFeedback?.(); }
+  projectLampPointer(pointer) {
+    // HUD and world have different cameras. Always unproject through the world.
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    point.x = Phaser.Math.Clamp(point.x, this.lampBounds.minX, this.lampBounds.maxX);
+    point.y = Phaser.Math.Clamp(point.y, this.lampBounds.minY, this.lampBounds.maxY);
+    if (Math.abs(this.lamp.x - point.x) + Math.abs(this.lamp.y - point.y) > 0.01) {
+      this.moveLampTo(point.x, point.y);
+    }
   }
 
   createKeyboardControls() {
@@ -1221,6 +1336,9 @@ export class GameScene extends Phaser.Scene {
       companion: Phaser.Input.Keyboard.KeyCodes.E
     });
     this.keyboardJumpHandler = event => {
+      if (event.repeat || this.dead || this.completed || this.transitioning || this.paused) return;
+      if (event.code === "KeyR") return this.restartLevel();
+      if (event.code === "KeyL") return this.toggleLampFocus();
       if ([32, 38, 87].includes(event.keyCode)) this.queueJump();
       if ([32, 38, 87].includes(event.keyCode)) this.jumpCutApplied = false;
       if (event.keyCode === Phaser.Input.Keyboard.KeyCodes.E) this.commandPushiAnchor();
@@ -1230,7 +1348,7 @@ export class GameScene extends Phaser.Scene {
       if ([32, 38, 87].includes(event.keyCode)) this.cutJumpIfReleased();
     };
     this.input.keyboard.on("keyup", this.keyboardJumpReleaseHandler);
-    this.keyboardPauseHandler = event => { if (event.key === "Escape") { event.preventDefault(); this.togglePause(); } };
+    this.keyboardPauseHandler = event => { if (event.key === "Escape" && !event.repeat) { event.preventDefault(); this.togglePause(); } };
     this.input.keyboard.on("keydown", this.keyboardPauseHandler);
     this.keyboardDebugHandler = event => {
       if (event.keyCode === Phaser.Input.Keyboard.KeyCodes.F3) this.toggleHitboxDebug();
@@ -1343,7 +1461,7 @@ export class GameScene extends Phaser.Scene {
         ) < 34;
       const covered = sensor.data.requiresCompanion ? Boolean(relayAtSensor) : this.bridges.some(item => {
         if (sensor.data.crystalId && item.obstacleId !== sensor.data.crystalId) return false;
-        return ShadowProjection.intersectsRect(item.shadow?.polygon ?? [], sensorRect);
+        return ShadowProjection.intersectsRect((item.fixed ? item.liveShadow : item.shadow)?.polygon ?? [], sensorRect);
       });
       sensor.elapsed = covered ? sensor.elapsed + delta : 0;
       const progress = Phaser.Math.Clamp(sensor.elapsed / sensor.data.requiredHold, 0, 1);
@@ -1379,30 +1497,33 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
 
-      if (progress >= 1) {
-        sensor.activated = true;
-        if (sensor.data.requiresCompanion && this.pushiRelaySensorId === sensor.data.id) {
-          this.pushiRelaySensorId = null;
-          this.pushiCommandTarget = null;
-          this.showCompanionMessage(t("companion.relayComplete", this.language));
-        }
-        sensor.visual.setFillStyle(0x76ffd7, 0.85);
-        sensor.ring.setStrokeStyle(2, 0x76ffd7, 0.9);
-        const target = this.obstacles.find(item => item.data.id === sensor.data.targetObstacleId);
-        if (target) {
-          target.open = true;
-          target.art.setAlpha(0.12);
-          target.core.setAlpha(0.05);
-          target.detail?.setAlpha(0.12);
-          target.halo.setAlpha(0.02);
-          if (target.physicsBody) target.physicsBody.enable = false;
-        }
-        this.soundFX?.playCrystal?.();
-        if (this.level.id === 20 && sensor.data.phase === 1) {
-          this.freezeMemoryCrystal();
-          this.enterFinalPhase(2);
-        }
-      }
+      if (progress >= 1) this.activateSensor(sensor);
+    }
+  }
+
+  activateSensor(sensor, restoring = false) {
+    sensor.activated = true;
+    sensor.elapsed = sensor.data.requiredHold;
+    if (sensor.data.requiresCompanion && this.pushiRelaySensorId === sensor.data.id) {
+      this.pushiRelaySensorId = null;
+      this.pushiCommandTarget = null;
+      this.showCompanionMessage(t("companion.relayComplete", this.language));
+    }
+    sensor.visual.setFillStyle(0x76ffd7, 0.85);
+    sensor.ring.setStrokeStyle(2, 0x76ffd7, 0.9);
+    const target = this.obstacles.find(item => item.data.id === sensor.data.targetObstacleId);
+    if (target) {
+      target.open = true;
+      target.art.setAlpha(0.12);
+      target.core.setAlpha(0.05);
+      target.detail?.setAlpha(0.12);
+      target.halo.setAlpha(0.02);
+      if (target.physicsBody) target.physicsBody.enable = false;
+    }
+    if (!restoring) this.soundFX?.playCrystal?.();
+    if (this.level.id === 20 && sensor.data.phase === 1) {
+      this.freezeMemoryCrystal();
+      this.enterFinalPhase(2, restoring);
     }
   }
 
@@ -1426,12 +1547,12 @@ export class GameScene extends Phaser.Scene {
   createFinalActHud() {
     if (this.level.id !== 20) return;
     this.finalActText = this.add.text(this.scale.width / 2, 72, t("level.20.phase1", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#b9d9ff", stroke: "#11132d", strokeThickness: 3
     }).setOrigin(0.5).setScrollFactor(0).setDepth(55);
   }
 
-  enterFinalPhase(phase) {
+  enterFinalPhase(phase, restoring = false) {
     if (this.level.id !== 20 || phase <= (this.finalPhase ?? 1)) return;
     this.finalPhase = phase;
     const language = this.language;
@@ -1440,12 +1561,15 @@ export class GameScene extends Phaser.Scene {
     this.finalActText?.setColor(phase === 1 ? "#b9d9ff" : phase === 2 ? "#d9b9ff" : "#ffe1a3");
     if (phase === 2) {
       this.finalPaletteOverlay = this.add.graphics().setDepth(-19);
+      this.uiCamera?.ignore(this.finalPaletteOverlay);
       this.finalPaletteOverlay.fillGradientStyle(0x24154c, 0x512b70, 0xb77a48, 0x21183f, 0.72);
       this.finalPaletteOverlay.fillRect(0, 0, this.level.world.width, this.level.world.height);
       this.finalPaletteOverlay.setAlpha(0);
       this.tweens.add({ targets: this.finalPaletteOverlay, alpha: 0.82, duration: 1700, ease: "Sine.easeInOut" });
-      this.cameras.main.flash(650, 120, 75, 180);
-      this.soundFX?.playBridgeLock?.();
+      if (!restoring) {
+        this.cameras.main.flash(650, 120, 75, 180);
+        this.soundFX?.playBridgeLock?.();
+      }
     } else if (phase === 3) {
       this.soundFX?.playCrystal?.();
       this.pushiAura?.setFillStyle(0xffd28a, 0.3);
@@ -1470,7 +1594,7 @@ export class GameScene extends Phaser.Scene {
     const bridgeTop = this.worldGroundY;
     const overlapsY = body.bottom > bridgeTop && body.top < this.worldGroundY + 8;
     if (overlapsX && overlapsY && body.velocity.y >= 0) {
-      this.player.y = bridgeTop - body.height / 2;
+      this.player.y -= body.bottom - bridgeTop;
       body.updateFromGameObject();
       body.setVelocityY(0);
       this.wasGrounded = true;
@@ -1481,16 +1605,22 @@ export class GameScene extends Phaser.Scene {
     if (this.dead || this.completed || this.transitioning) return;
     if (this.paused) { this.closePause(); return; }
     this.releaseAllInput();
+    this.sdk?.gameplayStop?.();
     this.paused = true;
     this.physics.world.pause();
     this.tweens.pauseAll();
     const compact = this.scale.height < 500;
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(120);
     this.pauseOverlay = panel;
+    this.cameras.main.ignore(panel);
     const width = Math.min(430, this.scale.width - 32);
-    const panelHeight = Math.min(430, this.scale.height - 24);
+    const panelHeight = Math.min(430, Math.max(318, this.scale.height - 12));
+    panel.panelHeight = panelHeight;
+    panel.panelWidth = width;
+    panel.setScale(Math.min(1, (this.scale.height - 8) / panelHeight));
+    panel.add(this.add.rectangle(0, 0, 6000, 3200, 0x020519, 0.6).setInteractive());
     panel.add(this.add.rectangle(0, 0, width, panelHeight, 0x080b22, 0.985).setStrokeStyle(2, 0x8b7aff, 1));
-    panel.add(this.add.text(0, compact ? -148 : -174, t("game.pauseTitle", this.language), { fontFamily: "Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
+    panel.add(this.add.text(0, compact ? -144 : -174, t("game.pauseTitle", this.language), { fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: compact ? "21px" : "25px", fontStyle: "900", color: "#e7faff" }).setOrigin(.5));
     const positions = getPauseButtonPositions(this.scale.height);
     const button = (index, label, callback) => this.createPauseButton(panel, 0, positions[index], label, callback, width - 64);
     button(0, t("game.resume", this.language), () => this.closePause());
@@ -1508,7 +1638,7 @@ export class GameScene extends Phaser.Scene {
     graphic.fillRoundedRect(-width / 2, -18, width, 36, 8);
     graphic.lineStyle(1, 0x7c9cff, 0.8);
     graphic.strokeRoundedRect(-width / 2, -18, width, 36, 8);
-    const text = this.add.text(x, y, label, { fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900", color: "#effaff" }).setOrigin(.5);
+    const text = this.add.text(x, y, label, { fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "11px", fontStyle: "900", color: "#effaff" }).setOrigin(.5);
     const zone = this.add.zone(x, y, width, 36).setInteractive({ useHandCursor: true });
     zone.on("pointerdown", callback);
     parent.add([graphic.setPosition(x, y), text, zone]);
@@ -1521,24 +1651,35 @@ export class GameScene extends Phaser.Scene {
     this.pauseOverlay = null;
     this.tweens.resumeAll();
     this.physics.world.resume();
+    if (!this.transitioning) this.sdk?.gameplayStart?.();
+  }
+
+  dismissIntro() {
+    if (!this.levelIntroTexts) return;
+    this.tweens.killTweensOf(this.levelIntroTexts);
+    this.levelIntroTexts.forEach(item => item.destroy());
+    this.levelIntroTexts = null;
   }
 
   createLevelIntro() {
     const width = this.scale.width;
     const height = this.scale.height;
     const title = this.add.text(width / 2, height * 0.225, this.localizedLevel.title.toUpperCase(), {
-      fontFamily: "Nunito, sans-serif", fontSize: Math.max(18, Math.min(30, height * 0.055)) + "px", fontStyle: "900", color: "#dffaff",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: Math.max(18, Math.min(30, height * 0.055)) + "px", fontStyle: "900", color: "#dffaff",
       shadow: { color: "#648cff", blur: 18, fill: true }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
     const subtitle = this.add.text(width / 2, height * 0.282, this.localizedLevel.subtitle ?? "", {
-      fontFamily: "Nunito, sans-serif", fontSize: Math.max(10, Math.min(15, height * 0.026)) + "px", fontStyle: "800", color: "#9eaddc"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: Math.max(10, Math.min(15, height * 0.026)) + "px", fontStyle: "800", color: "#9eaddc"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(60);
     const lore = this.add.text(width / 2, height * 0.332, this.localizedLevel.lore ?? "", {
-      fontFamily: "Nunito, sans-serif", fontSize: Math.max(9, Math.min(12, height * 0.021)) + "px",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: Math.max(9, Math.min(12, height * 0.021)) + "px",
       fontStyle: "700", color: "#8c9ed0", align: "center", wordWrap: { width: width - 48 }
     }).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    for (const item of [title, subtitle, lore]) item.setStroke("#061127", 4);
+    lore.setColor("#deebff").setFontSize(14).setWordWrapWidth(Math.min(690, width - 84));
+    subtitle.setColor("#bbcfff");
     this.levelIntroTexts = [title, subtitle, lore];
-    this.tweens.add({ targets: this.levelIntroTexts, alpha: 0, delay: 4200, duration: 900,
+    this.tweens.add({ targets: this.levelIntroTexts, alpha: 0, delay: 2700, duration: 480,
       onComplete: () => { this.levelIntroTexts?.forEach(item => item.destroy()); this.levelIntroTexts = null; } });
   }
 
@@ -1584,19 +1725,19 @@ export class GameScene extends Phaser.Scene {
         gapStart: item.gap.x,
         gapEnd: item.gap.x + item.gap.width
       });
-      const shadow = resolveBridgeShadow(item, this.time.now, liveShadow);
+      item.liveShadow = liveShadow;
+      const shadow = resolveBridgeShadow(item, this.levelElapsed, liveShadow);
       item.shadow = shadow;
       const color = obstacle.data.color ?? 0x70eaff;
-      if (shadow.polygon.length) {
-        this.shadowGraphics.fillStyle(color, shadow.active ? 0.2 : 0.055);
-        this.shadowGraphics.fillPoints(shadow.polygon.map(point => new Phaser.Geom.Point(point.x, point.y)), true);
-        this.shadowGraphics.lineStyle(1.5, color, shadow.active ? 0.62 : 0.15);
-        this.shadowGraphics.strokePoints(shadow.polygon.map(point => new Phaser.Geom.Point(point.x, point.y)), true);
-        this.rayGraphics.lineStyle(1.5, 0x72eaff, 0.3);
+      // A locked bridge stays solid, but the live light still needs to aim at sensors.
+      const beam = item.fixed ? liveShadow : shadow;
+      if (beam.polygon.length) {
+        this.shadowGraphics.fillStyle(color, beam.active ? 0.2 : 0.06);
+        this.shadowGraphics.fillPoints(beam.polygon, true);
+        this.shadowGraphics.lineStyle(1.5, color, beam.active ? 0.66 : 0.28);
+        this.shadowGraphics.strokePoints(beam.polygon, true);
+        this.rayGraphics.lineStyle(1.5, 0xffe6a8, 0.7);
         this.rayGraphics.lineBetween(this.lamp.x, this.lamp.y, obstacle.x + obstacle.width / 2, obstacle.y);
-        this.rayGraphics.lineBetween(obstacle.x + obstacle.width / 2, obstacle.y, shadow.projectedLeft, this.worldGroundY);
-        this.rayGraphics.lineBetween(this.lamp.x, this.lamp.y, obstacle.x + obstacle.width / 2, obstacle.y);
-        this.rayGraphics.lineBetween(obstacle.x + obstacle.width / 2, obstacle.y, shadow.projectedRight, this.worldGroundY);
       }
       const coverage = Phaser.Math.Clamp(Number(shadow.coverage) || 0, 0, 1);
       const material = shadow.active ? 1 : Phaser.Math.Clamp(coverage * 0.88, 0, 0.88);
@@ -1616,6 +1757,17 @@ export class GameScene extends Phaser.Scene {
       }
       item.active = item.fixed || shadow.active;
       item.bridge.body.enable = item.active;
+      if (!item.active) {
+        // A broken projection must not read like solid, walkable stone.
+        item.bridge.setAlpha(0);
+        item.glow.setAlpha(0);
+        const right = shadow.x + shadow.width;
+        this.shadowGraphics.lineStyle(3, color, 0.76);
+        for (let x = shadow.x; x < right; x += 16) {
+          this.shadowGraphics.lineBetween(x, this.worldGroundY + 2, Math.min(x + 9, right), this.worldGroundY + 2);
+        }
+        continue;
+      }
       if (shadow.width > 0 && shadow.polygon.length) {
         const centerX = shadow.x + shadow.width / 2;
         item.bridge.setPosition(centerX, this.worldGroundY + 6);
@@ -1624,7 +1776,7 @@ export class GameScene extends Phaser.Scene {
         item.bridge.body.updateFromGameObject();
         item.glow.setPosition(centerX, this.worldGroundY + 6);
         item.glow.setSize(shadow.width, 22);
-        item.bridge.setAlpha(0.12 + item.material * 0.82);
+        item.bridge.setAlpha(0.75 + item.material * 0.25);
         item.bridge.setFillStyle(item.fixed ? 0x9b75ff : 0x69eaff, item.fixed ? 0.72 : 0.1 + item.material * 0.62);
         item.bridge.setStrokeStyle(item.fixed ? 3 : 2, item.fixed ? 0xffd98a : 0x8bf4ff, item.fixed ? 0.98 : 0.12 + item.material * 0.78);
         item.glow.setFillStyle(item.fixed ? 0xb68aff : 0x45dfff, item.fixed ? 0.18 : 0.05);
@@ -1648,15 +1800,16 @@ export class GameScene extends Phaser.Scene {
     const safeDelta = Math.min(delta || 16.67, 40);
     this.levelElapsed += safeDelta;
     if (this.checkPushiEncounter()) return;
+    if (this.lampPointer) this.handleLampPointerMove(this.lampPointer);
     this.updatePatrols(safeDelta);
     this.updateAllBridges();
     this.updateSensors(safeDelta);
     this.updatePlayerMovement(time);
-    this.updateCheckpoints();
     this.updateBridgeProgress();
+    this.updateCheckpoints();
     this.updateShadowStatus();
     this.updateFinalAct();
-    this.updateCharacterVisuals(time);
+    this.updateCharacterVisuals(this.levelElapsed);
     this.updateLightAtmosphere(time);
     this.updateLandingDust(safeDelta);
     this.drawHitboxDebug();
@@ -1668,8 +1821,23 @@ export class GameScene extends Phaser.Scene {
     if (!this.shadowStatusText) return;
     const crossed = this.crossedBridges?.size ?? 0;
     const total = this.bridges?.length ?? 0;
-    this.shadowStatusText.setText(t("game.path", this.language, { crossed, total }));
-    this.shadowStatusText.setColor(crossed >= total ? "#9fffd8" : "#8da8dd");
+    const next = this.bridges.find(item => !this.crossedBridges.has(item.id));
+    const ready = next?.active;
+    const status = crossed + "/" + total + (ready ? " ready" : "");
+    if (status !== this.lastStatus) {
+      this.lastStatus = status;
+      this.shadowStatusText.setText(t("game.path", this.language, { crossed, total }));
+      this.shadowStatusText.setColor(!next || ready ? "#96ffda" : "#c5e1ff");
+      if (this.tutorialText) {
+        const ru = this.language === "ru";
+        const move = this.touchControls.length ? (ru ? "Удерживай ▶" : "Hold ▶") : (ru ? "Удерживай D или →" : "Hold D or →");
+        this.tutorialText.setColor(ready || !next ? "#9affdf" : "#ffecae");
+        this.tutorialText.setText(!next ? (ru ? "Иди вправо, к порталу" : "Keep going right to the portal")
+          : ready ? (ru ? "Мост готов! " : "Bridge ready! ") + move
+          : ru ? "Перетащи золотой шар влево, чтобы соединить берега" : "Drag the golden orb left to connect the banks");
+      }
+    }
+    this.tutorialText?.setVisible(this.hintText.alpha < 0.1);
   }
 
   updatePlayerMovement(time) {
@@ -1677,6 +1845,8 @@ export class GameScene extends Phaser.Scene {
     const left = Boolean(this.keys?.leftA.isDown || this.keys?.leftArrow.isDown || this.mobileInput.left);
     const right = Boolean(this.keys?.rightD.isDown || this.keys?.rightArrow.isDown || this.mobileInput.right);
     const direction = (right ? 1 : 0) - (left ? 1 : 0);
+    if (direction && this.lampFocusActive) this.toggleLampFocus();
+    if (direction && this.levelIntroTexts) this.dismissIntro();
     if (direction !== 0) {
       body.setAccelerationX(direction * PLAYER_ACCELERATION);
       body.setDragX(0);
@@ -1742,7 +1912,9 @@ export class GameScene extends Phaser.Scene {
     this.wasGrounded = grounded;
     this.landSquash = Phaser.Math.Linear(this.landSquash, 0, 0.2);
     const bob = grounded ? (moving ? Math.abs(Math.sin(time / 72)) * 3 : Math.sin(time / 260) * 2) : 0;
+    this.arzonBob = bob;
     this.playerVisual.setPosition(this.player.x, this.player.y + bob);
+    this.drawMantle(time, moving, !grounded);
     this.playerVisual.setScale(this.facing, 1);
     const speedRatio = Phaser.Math.Clamp(vx / PLAYER_SPEED, -1, 1);
     const sx = grounded ? 1 + this.landSquash * (moving ? 0.12 : 0.18) : 0.82;
@@ -1795,7 +1967,7 @@ export class GameScene extends Phaser.Scene {
       this.pushiShadow.setScale(pushiSupported ? 1 : 0.72, 1);
       this.pushiShadow.setAlpha(pushiSupported ? 0.62 : 0.12);
       this.pushiResonanceBeam?.clear();
-      if (this.pushiAnchorBridge && this.pushiAnchorBridge.companionAnchorUntil > time) {
+      if (this.pushiAnchorBridge && this.pushiAnchorBridge.companionAnchorUntil > this.levelElapsed) {
         const centerX = this.pushiAnchorBridge.gap.x + this.pushiAnchorBridge.gap.width / 2;
         this.pushiResonanceBeam?.lineStyle(2.5, 0xcaa7ff, 0.55 + Math.sin(time / 120) * 0.16);
         this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, centerX, this.worldGroundY - 4);
@@ -1812,10 +1984,7 @@ export class GameScene extends Phaser.Scene {
       this.pushiResonanceBeam?.lineStyle(3, 0xffd28a, 0.48 + Math.sin(time / 110) * 0.16);
         this.pushiResonanceBeam?.lineBetween(this.pushi.x, this.pushi.y, this.player.x, this.player.y - 8);
       }
-      const nearEdge = this.gaps.some(gap =>
-        this.player.x > gap.x - 82 && this.player.x < gap.x + gap.width + 82
-      );
-      this.pushiDanger = nearEdge && !this.bridges.every(bridge => bridge.active);
+      this.pushiDanger = this.bridges.some(item => !item.active && this.player.x > item.gap.x - 82 && this.player.x < item.gap.x + item.gap.width + 82);
       this.pushiAura.setFillStyle(this.pushiDanger ? 0xff668f : (bridgeNear ? 0x72eaff : 0x9b63ff), this.pushiDanger ? 0.2 : 0.1);
       this.pushiAura.setAlpha(this.pushiDanger ? 0.24 : 0.1);
       this.pushi.setTint(this.pushiDanger ? 0xffc4df : 0xffffff);
@@ -1828,17 +1997,19 @@ export class GameScene extends Phaser.Scene {
     this.lampCoreGlow.setPosition(this.lamp.x, this.lamp.y);
     const unstable = this.level.id === 20 ? 0.78 + Math.abs(Math.sin(time / 145)) * 0.32 : 1;
     const pulse = (1 + Math.sin(time / 210) * 0.08) * unstable;
-    this.lampCoreGlow.setScale(pulse);
-    this.lampCoreGlow.setAlpha((0.1 + (pulse - 0.92) * 0.22) * unstable);
+    this.moteGraphics.clear();
+    for (const mote of this.motes) {
+      const wave = time * mote.speed + mote.phase;
+      const x = mote.x + Math.cos(wave) * 15;
+      const y = mote.y + Math.sin(wave * 0.65) * 19;
+      const alpha = (1 + Math.cos(wave)) * 0.34;
+      this.moteGraphics.fillStyle(0xffca79, alpha * 0.2).fillCircle(x, y, 4);
+      this.moteGraphics.fillStyle(0xffefb8, alpha).fillCircle(x, y, 1.4);
+    }
+    this.lampCoreGlow.setScale(pulse * 0.45);
+    this.lampCoreGlow.setAlpha(0.65 * unstable);
     this.lamp.setAlpha(this.level.id === 20 ? 0.76 + Math.abs(Math.sin(time / 190)) * 0.24 : 1);
     this.lightDustGraphics.clear();
-    const coneTopX = this.lamp.x + 520;
-    const coneBottomY = this.worldGroundY + 4;
-    this.lightDustGraphics.fillStyle(0x54dfff, 0.018);
-    this.lightDustGraphics.fillTriangle(this.lamp.x - 24, this.lamp.y, coneTopX, coneBottomY, this.lamp.x + 24, this.lamp.y);
-    this.lightDustGraphics.lineStyle(1, 0x6beaff, 0.07);
-    this.lightDustGraphics.lineBetween(this.lamp.x, this.lamp.y, coneTopX, coneBottomY);
-    this.lightDustGraphics.lineBetween(this.lamp.x, this.lamp.y, this.lamp.x - 180, coneBottomY);
     for (const dust of this.lightDust) {
       const drift = (time * 0.00006 * dust.speed + dust.phase) % 1;
       const x = this.lamp.x + 28 + drift * 390;
@@ -1893,26 +2064,29 @@ export class GameScene extends Phaser.Scene {
     this.resetFixedBridges();
     this.player.body.enable = false;
     this.playerVisual.setVisible(false);
-    this.pushi.setAlpha(0.25);
+    this.releaseAllInput();
+    this.pushi?.setAlpha(0.25);
     this.soundFX?.playDeath?.();
     this.cameras.main.shake(260, 0.012);
     const particles = this.add.particles(this.player.x, this.player.y, "arzon", {
       speed: { min: 35, max: 190 }, angle: { min: 0, max: 360 },
       scale: { start: 0.12, end: 0 }, alpha: { start: 0.9, end: 0 },
-      lifespan: 650, quantity: 18, blendMode: "ADD"
+      lifespan: 650, emitting: false, blendMode: "ADD"
     }).setDepth(35);
+    this.uiCamera.ignore(particles);
+    particles.explode(18);
     this.time.delayedCall(650, () => particles.destroy());
     this.time.delayedCall(850, () => {
       if (this.scene.isActive()) this.scene.restart({
         levelIndex: this.levelIndex, newCyclePlus: this.newCyclePlus, runTimeMs: this.runTimeMs,
-        checkpointX: this.checkpointX
+        checkpointX: this.checkpointX, checkpointState: this.checkpointState, language: this.language
       });
     });
   }
 
   checkPortal() {
-    if (this.completed || this.transitioning) return;
-    const bounds = this.player.getBounds();
+    if (this.completed || this.transitioning || this.dead) return;
+    const bounds = this.player.body;
     if (Phaser.Geom.Intersects.RectangleToRectangle(bounds, this.portalBounds)) {
       const allBridgesCrossed = this.bridges.length > 0 && this.bridges.every(item => this.crossedBridges.has(item.id));
       const gatesOpen = this.obstacles.filter(item => item.data.type === "barrier" && item.data.sensorId).every(item => item.open);
@@ -1925,6 +2099,8 @@ export class GameScene extends Phaser.Scene {
   completeLevel() {
     if (this.completed) return;
     this.completed = true;
+    this.releaseAllInput();
+    this.sdk?.gameplayStop?.();
     this.player.setVelocity(0, 0);
     this.player.body.enable = false;
     if (this.level.id === 20) {
@@ -1948,7 +2124,7 @@ export class GameScene extends Phaser.Scene {
     this.player.body.enable = false;
     this.player.setVelocity(0, 0);
     this.cameras.main.stopFollow();
-    this.cameras.main.zoomTo(1.35, 1800);
+    this.cameras.main.zoomTo(this.cameras.main.zoom * 1.35, 1800);
     this.cameras.main.pan((this.player.x + this.pushi.x) / 2, (this.player.y + this.pushi.y) / 2, 1800, "Sine.easeInOut");
     this.pushi.setDepth(22);
     this.tweens.add({
@@ -1961,15 +2137,18 @@ export class GameScene extends Phaser.Scene {
         scale: { start: 0.22, end: 0 }, alpha: { start: 0.95, end: 0 },
         lifespan: 1450, quantity: 0, blendMode: "ADD"
       }).setDepth(80);
-      burst.explode(28, crystal.art.x, crystal.art.y);
+      this.uiCamera.ignore(burst);
+      burst.explode(28);
       this.time.delayedCall(1700, () => burst.destroy());
     }
     const dawn = this.add.graphics().setScrollFactor(0).setDepth(85);
+    this.cameras.main.ignore(dawn);
     dawn.fillGradientStyle(0x251d62, 0x6b4b9b, 0xffc98b, 0xffe8b5, 0.72);
     dawn.fillRect(0, 0, this.scale.width, this.scale.height);
     dawn.setAlpha(0);
     this.tweens.add({ targets: dawn, alpha: 0.76, duration: 2600, ease: "Sine.easeInOut" });
     const impulse = this.add.circle(this.player.x, this.player.y - 6, 18, 0xffe5ad, 0.88).setDepth(90);
+    this.uiCamera.ignore(impulse);
     impulse.setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({
       targets: impulse, scale: 18, alpha: 0, duration: 1050, delay: 1750,
@@ -1995,26 +2174,32 @@ export class GameScene extends Phaser.Scene {
     const totalTime = Math.max(0, Number(progress.currentRunTime) || bestTimesTotal);
     const attempts = Object.values(progress.attemptsByLevel ?? {}).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(120);
-    const width = Math.min(620, this.scale.width - 28);
-    const height = Math.min(440, this.scale.height - 24);
+    this.resultPanel = panel;
+    this.cameras.main.ignore(panel);
+    const width = Math.min(620, Math.max(540, this.scale.width - 28));
+    const height = 460;
+    panel.panelWidth = width;
+    panel.panelHeight = height;
+    panel.setScale(Math.min(1, (this.scale.height - 12) / height, (this.scale.width - 16) / width));
+    panel.add(this.add.rectangle(0, 0, 6000, 3200, 0x020519, 0.54).setInteractive());
     panel.add(this.add.rectangle(0, 0, width, height, 0x100e2c, 0.97).setStrokeStyle(2, 0xffd28a, 0.95));
     panel.add(this.add.text(0, -height / 2 + 42, t("game.epilogue.title", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: this.scale.width < 520 ? "23px" : "31px",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: this.scale.width < 520 ? "23px" : "31px",
       fontStyle: "900", color: "#ffe2a6", shadow: { color: "#ffb86b", blur: 18, fill: true }
     }).setOrigin(0.5));
     panel.add(this.add.text(0, -height / 2 + 76, t("game.epilogue.hall", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: "10px", fontStyle: "900",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "10px", fontStyle: "900",
       color: "#bcaeff"
     }).setOrigin(0.5));
     const story = t("game.epilogue.story", this.language);
     panel.add(this.add.text(0, -height / 2 + 116, story, {
-      fontFamily: "Nunito, sans-serif", fontSize: this.scale.width < 520 ? "10px" : "13px",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: this.scale.width < 520 ? "10px" : "13px",
       fontStyle: "700", color: "#d5d4f2", align: "center", lineSpacing: 8,
       wordWrap: { width: width - 44 }
     }).setOrigin(0.5));
     const timeLabel = Math.floor(totalTime / 60) + " " + t("game.minutes", this.language) + " " + Math.floor(totalTime % 60) + " " + t("game.seconds", this.language);
     panel.add(this.add.text(0, 12, t("game.epilogue.stats", this.language, { stars, time: timeLabel }) + "\n" + t("game.epilogue.attempts", this.language, { attempts }), {
-      fontFamily: "Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "12px", fontStyle: "900",
       color: "#aeeeff", align: "center", lineSpacing: 9
     }).setOrigin(0.5));
     this.createPanelButton(panel, 0, height / 2 - 76, Math.min(260, width - 54), 44, t("game.epilogue.newCycle", this.language), () => this.startNewCyclePlus());
@@ -2053,27 +2238,18 @@ export class GameScene extends Phaser.Scene {
 
   saveProgress() {
     let previous = {};
-    try { previous = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}"); } catch {}
+    try { previous = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}") ?? {}; } catch {}
     const cloud = this.sdk?.progress ?? {};
-    const bestTimes = { ...(cloud.bestTimes ?? {}), ...(previous.bestTimes ?? {}) };
+    const merged = mergeProgress(cloud, previous);
+    const bestTimes = merged.bestTimes;
     const seconds = Number((this.levelElapsed / 1000).toFixed(2));
     if (!bestTimes[this.level.id] || seconds < bestTimes[this.level.id]) bestTimes[this.level.id] = seconds;
     const par = Math.max(1, Number(this.level.parTimeSec) || 60);
     const earnedStars = seconds <= par * 0.72 ? 3 : seconds <= par ? 2 : 1;
-    const stars = { ...(cloud.stars ?? {}), ...(previous.stars ?? {}) };
+    this.earnedStars = earnedStars;
+    const stars = merged.stars;
     stars[this.level.id] = Math.max(Number(stars[this.level.id]) || 0, earnedStars);
-    const completedLevels = [...new Set([
-      ...(cloud.completedLevels ?? []),
-      ...(previous.completedLevels ?? []),
-      ...(previous.completedLevelsList ?? []),
-      this.level.id
-    ])];
-    const completedLevelsList = [...new Set([
-      ...(cloud.completedLevels ?? []),
-      ...(previous.completedLevels ?? []),
-      ...(previous.completedLevelsList ?? []),
-      this.level.id
-    ])];
+    const completedLevels = [...new Set([...merged.completedLevels, this.level.id])];
     const attemptsByLevel = mergeNumericMapsMax(cloud.attemptsByLevel, previous.attemptsByLevel);
     const totalTimeByLevel = mergeNumericMapsMax(cloud.totalTimeByLevel, previous.totalTimeByLevel);
     totalTimeByLevel[this.level.id] = Math.max(Number(totalTimeByLevel[this.level.id]) || 0, seconds);
@@ -2081,10 +2257,10 @@ export class GameScene extends Phaser.Scene {
     const currentRunTime = (Number(cloud.currentRunTime) || 0) + seconds;
     const record = {
       level: Math.min(LEVELS.length, Math.max(Number(previous.level) || 1, this.level.id + 1)),
-      unlockedLevel: Math.min(LEVELS.length, Math.max(Number(cloud.unlockedLevel) || 1, this.level.id + 1)),
+      unlockedLevel: Math.min(LEVELS.length, Math.max(merged.unlockedLevel, Number(previous?.level) || 1, this.level.id + 1)),
       lastCompletedLevel: this.level.id,
-      completedLevels: completedLevels.length,
-      completedLevelsList, completedLevels, bestTimes, stars, attemptsByLevel, totalTimeByLevel,
+      pushiDiscovered: Boolean(this.pushiDiscovered || merged.pushiDiscovered),
+      completedLevelsList: completedLevels, completedLevels, bestTimes, stars, attemptsByLevel, totalTimeByLevel,
       totalTime, currentRunTime, updatedAt: Date.now()
     };
     this.progressData = record;
@@ -2098,19 +2274,28 @@ export class GameScene extends Phaser.Scene {
   showCompletionPanel() {
     const finalLevel = this.levelIndex >= LEVELS.length - 1;
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(100);
+    this.resultPanel = panel;
+    this.cameras.main.ignore(panel);
     const panelWidth = Math.min(470, this.scale.width - 36);
+    panel.panelHeight = 286;
+    panel.panelWidth = panelWidth;
+    panel.setScale(Math.min(1, (this.scale.height - 12) / 286));
+    panel.add(this.add.rectangle(0, 0, 6000, 3200, 0x020519, 0.54).setInteractive());
     const backdrop = this.add.rectangle(0, 0, panelWidth, 286, 0x090d28, 0.985).setStrokeStyle(2, 0x8b7aff, 1);
     panel.add(backdrop);
     panel.add(this.add.text(0, -83, finalLevel ? t("game.completion.finalTitle", this.language) : t("game.completion.levelTitle", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: "25px", fontStyle: "900", color: "#dffaff"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "25px", fontStyle: "900", color: "#dffaff"
     }).setOrigin(0.5));
-    panel.add(this.add.text(0, -35, finalLevel ? t("game.completion.finalStory", this.language) : t("game.completion.story", this.language), {
-      fontFamily: "Nunito, sans-serif", fontSize: "13px", fontStyle: "800", color: "#aab9e9", align: "center",
-      wordWrap: { width: 390 }
-    }).setOrigin(0.5));
+    for (let index = 0; index < 3; index++) {
+      const earned = index < this.earnedStars;
+      const star = this.add.star((index - 1) * 47, -32, 5, 9.5, 18, earned ? 0xffd57b : 0x1d254e)
+        .setStrokeStyle(1.5, earned ? 0xffedb5 : 0x536599);
+      panel.add(star);
+      if (earned) this.tweens.add({ targets: star, scale: { from: 0.05, to: 1 }, ease: "Back.Out", duration: 330, delay: index * 135 });
+    }
     const seconds = (this.levelElapsed / 1000).toFixed(1);
     panel.add(this.add.text(0, 8, t("game.completion.time", this.language, { seconds }), {
-      fontFamily: "Nunito, sans-serif", fontSize: "11px", fontStyle: "900", color: "#78eaff"
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: "11px", fontStyle: "900", color: "#78eaff"
     }).setOrigin(0.5));
     const mainLabel = finalLevel ? t("game.completion.return", this.language) : t("game.completion.next", this.language);
     this.createPanelButton(panel, 0, 65, Math.min(250, panelWidth - 48), 42, mainLabel, () => {
@@ -2128,11 +2313,12 @@ export class GameScene extends Phaser.Scene {
     graphic.lineStyle(1.5, secondary ? 0x6776b8 : 0x8beeff, 0.85);
     graphic.strokeRoundedRect(-width / 2, -height / 2, width, height, 9);
     const text = this.add.text(x, y, label, {
-      fontFamily: "Nunito, sans-serif", fontSize: secondary ? "10px" : "13px",
+      fontFamily: "Nunito Variable, Nunito, sans-serif", fontSize: secondary ? "10px" : "13px",
       fontStyle: "900", color: "#f3fcff"
     }).setOrigin(0.5);
     graphic.setPosition(x, y);
-    const zone = this.add.zone(x, y, width, height).setInteractive({ useHandCursor: true });
+    text.setScale(Math.min(1, (width - 7) / text.width));
+    const zone = this.add.zone(x, y, width, Math.max(height, 44)).setInteractive({ useHandCursor: true });
     zone.on("pointerdown", pointer => {
       if (pointer.button !== 0 || this.transitioning) return;
       this.unlockAudio();
@@ -2222,8 +2408,8 @@ export class GameScene extends Phaser.Scene {
     this.pauseOverlay?.destroy(true);
     this.pauseOverlay = null;
     this.pointerOwners.clear();
-    this.platformColliders?.forEach(collider => collider?.destroy());
-    this.bridges?.forEach(item => item.collider?.destroy());
+    // Phaser owns the colliders and shuts down the physics world with the scene.
+    this.platformColliders = [];
     this.keys = null;
     this.player = null;
     this.playerVisual = null;

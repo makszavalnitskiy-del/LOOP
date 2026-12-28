@@ -19,7 +19,12 @@ function setLoadingLabel(value) {
 }
 function waitForFonts() {
   if (!document.fonts?.ready) return Promise.resolve();
-  return document.fonts.ready.catch(error => console.warn("[LOOP] Font loading failed; using fallback fonts.", error));
+  // Load both alphabet subsets before Phaser measures the first canvas text.
+  return Promise.all([
+    document.fonts.load('900 16px "Nunito Variable"', "LOOP Арзон"),
+    document.fonts.load('700 14px "Nunito Variable"', "Light Свет"),
+    document.fonts.ready
+  ]).catch(error => console.warn("[LOOP] Font loading failed; using fallback fonts.", error));
 }
 
 function createGame(soundFX) {
