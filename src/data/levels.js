@@ -410,7 +410,6 @@ const INITIAL_LAMP_POSITIONS = {
   12: { x: 87, y: 82 },
   13: { x: 91, y: 82 },
   14: { x: 93, y: 82 },
-  17: { x: 57, y: 82 },
   20: { x: 183, y: 84 }
 };
 for (const level of LEVELS) {

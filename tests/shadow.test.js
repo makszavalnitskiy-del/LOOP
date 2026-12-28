@@ -639,6 +639,33 @@ test("gameplay HUD, hints, pause and completion copy exists in both languages", 
 });
 
 
+test("level 17 shows a partial first bridge that never completes with the lamp idle", () => {
+  const level = getLevelById(17);
+  const gap = level.gaps[0];
+  const crystal = crystalForGap(level, 0);
+  assert.ok(crystal?.patrol, "the opening crystal must still move");
+  const { axis, min, max } = crystal.patrol;
+  const projectOpening = (lamp, obstacle) => ShadowProjection.calculate({
+    lightX: lamp.x,
+    lightY: lamp.y,
+    obstacle,
+    groundY: level.world.groundY,
+    gapStart: gap.x,
+    gapEnd: gap.x + gap.width
+  });
+
+  const initial = projectOpening(level.lampStart, crystal);
+  assert.ok(initial.coverage > 0 && !initial.fullCoverage, "spawn should show only a partial bridge");
+  for (let i = 0; i <= 88; i++) {
+    const position = min + (max - min) * i / 88;
+    assert.equal(projectOpening(level.lampStart, { ...crystal, [axis]: position }).fullCoverage, false,
+      `first bridge should stay incomplete at patrol position ${position}`);
+  }
+  const hint = level.hintSteps?.find(step => step.action === "build-bridge" && step.gapId === gap.id);
+  assert.ok(hint, "the opening gap should retain a usable hint");
+  assert.ok(projectOpening(hint, crystal).fullCoverage, "moving the lamp as hinted should complete the bridge");
+});
+
 // Audit all level spawn states and print candidate partial-shadow positions.
 test("no level starts with a bridge already formed before the player acts", () => {
   const alreadySolved = [];
