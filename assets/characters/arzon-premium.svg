@@ -42,6 +42,19 @@
 <path d="M39 82 Q63 69 87 82 L94 96 Q66 110 35 96Z" fill="url(#scarf)" stroke="#7186f0" stroke-width="1.6"/>
 <path d="M42 86 Q63 77 84 86" fill="none" stroke="#a8a4ff" stroke-width="1.2" opacity=".8"/>
 <path d="M45 94 Q63 101 87 93" fill="none" stroke="#50dffb" stroke-width="1.2" opacity=".75"/>
+<!-- clearly separated articulated arms: shoulders, upper arms, forearms and hands -->
+<g stroke-linejoin="round" stroke-linecap="round">
+  <!-- left shoulder and upper arm -->
+  <path d="M45 99 C38 96 33 99 30 105 L23 119 Q20 124 25 128 L32 130 Q37 127 39 121 L48 111Z" fill="#06132e" stroke="#1b5b9c" stroke-width="2.5"/>
+  <path d="M39 103 L31 118 Q29 121 32 124 L37 125 L45 111Z" fill="url(#armorLight)" stroke="#63dfff" stroke-width="1.5"/>
+  <path d="M28 121 L23 128 Q24 134 30 135 L36 130 L34 124Z" fill="#12396f" stroke="#67dfff" stroke-width="1.8"/>
+  <path d="M26 129 L30 131 M29 125 L33 127" stroke="#b3faff" stroke-width="1.2"/>
+  <!-- right shoulder and upper arm -->
+  <path d="M82 99 C90 96 96 100 99 106 L106 119 Q110 124 105 129 L98 131 Q93 127 91 121 L80 111Z" fill="#06132e" stroke="#1b5b9c" stroke-width="2.5"/>
+  <path d="M88 103 L98 118 Q100 121 97 124 L92 125 L83 111Z" fill="url(#armorLight)" stroke="#63dfff" stroke-width="1.5"/>
+  <path d="M101 121 L107 128 Q106 134 100 135 L94 130 L96 124Z" fill="#12396f" stroke="#67dfff" stroke-width="1.8"/>
+  <path d="M103 129 L99 131 M100 125 L96 127" stroke="#b3faff" stroke-width="1.2"/>
+</g>
 <!-- torso armor, three-quarter silhouette -->
 <path d="M43 95 Q62 88 84 96 L91 126 Q88 145 78 153 L48 153 Q37 142 37 124Z" fill="#050e29" stroke="#1d5ca1" stroke-width="1.7"/>
 <path d="M47 98 Q63 93 80 99 L84 126 Q81 141 73 147 L51 147 Q43 137 43 124Z" fill="url(#armor)"/>
