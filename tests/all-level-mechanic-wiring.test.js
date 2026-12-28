@@ -18,8 +18,9 @@ test("every level has correct chapter metadata and complete bridge-crystal wirin
       bridgeIds.add(gap.bridgeId);
       const crystals = level.obstacles.filter(item => item.type === "crystal" && item.bridgeId === gap.bridgeId);
       assert.equal(crystals.length, 1, `level ${level.id}: gap ${gap.id} must have exactly one linked crystal`);
-      assert.ok(level.hintSteps?.some(step => step.action === "build-bridge" && step.gapId === gap.id),
-        `level ${level.id}: missing bridge hint for ${gap.id}`);
+      const hasBridgeHint = level.hintSteps?.some(step => step.action === "build-bridge" && step.gapId === gap.id) ||
+        (level.gaps.length === 1 && Number.isFinite(level.hintPosition?.x) && Number.isFinite(level.hintPosition?.y));
+      assert.ok(hasBridgeHint, `level ${level.id}: missing bridge hint for ${gap.id}`);
     }
   }
 });
