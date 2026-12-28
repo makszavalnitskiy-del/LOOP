@@ -6,7 +6,8 @@
 
 | Поле | Значение |
 |---|---|
-| Source control | [GitHub · LOOP](https://github.com/makszavalnitskiy-del/LOOP) |
+| Source control | Manual setup → Git |
+| Source control provider URL | `git@github.com:makszavalnitskiy-del/LOOP.git` |
 | Branch | `unity/2-5d-rebuild-foundation` |
 | Project subfolder path | `UnityProject` |
 | Platform | WebGL |
@@ -14,7 +15,7 @@
 | Builder | Windows, стандартная машина в пределах бесплатного тарифа |
 | Advanced settings → Pre-Export Method | `Loop.UnityGame.EditorTools.LoopWebBuild.PreExport` |
 
-Метод PreExport проверяет ресурсы, подключает сцену и настраивает веб-шаблон. Запуском сборки и каталогом результата управляет Unity. Оставь поле со списком сцен по умолчанию. После экспорта проверяются файлы, на которые ссылается index.html, и заголовок WebAssembly.
+Для открытого репозитория используй ручную настройку Git без передачи личного токена. Метод PreExport проверяет ресурсы, подключает сцену и настраивает веб-шаблон. Запуском сборки и каталогом результата управляет Unity. Оставь поле со списком сцен по умолчанию. После экспорта проверяются файлы, на которые ссылается index.html, и заголовок WebAssembly.
 
 [Подключение Git](https://docs.unity.com/en-us/build-automation/get-started-with-build-automation/connect-your-version-control-system) · [Настройки сборки](https://docs.unity.com/en-us/build-automation/basic-build-configuration/overview) · [Методы до и после экспорта](https://docs.unity.com/en-us/build-automation/advanced-build-configuration/run-custom-scripts-during-the-build-process)
 

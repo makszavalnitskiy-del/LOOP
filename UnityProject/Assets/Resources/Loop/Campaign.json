@@ -415,8 +415,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 80,
-        "y": 100
+        "x": 720,
+        "y": 120
       },
       "lampBounds": {
         "minX": 80,
@@ -876,8 +876,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 95,
-        "y": 113
+        "x": 100,
+        "y": 210
       },
       "lampBounds": {
         "minX": 95,
@@ -1231,8 +1231,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 133,
-        "y": 82
+        "x": 370,
+        "y": 190
       },
       "lampBounds": {
         "minX": 55,
@@ -1489,8 +1489,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 111,
-        "y": 82
+        "x": 380,
+        "y": 170
       },
       "lampBounds": {
         "minX": 55,
@@ -1747,8 +1747,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 91,
-        "y": 82
+        "x": 370,
+        "y": 220
       },
       "lampBounds": {
         "minX": 55,
@@ -2907,8 +2907,8 @@
         "height": 66
       },
       "lampStart": {
-        "x": 125,
-        "y": 185
+        "x": 360,
+        "y": 190
       },
       "lampBounds": {
         "minX": 55,
@@ -3123,8 +3123,8 @@
         "height": 76
       },
       "lampStart": {
-        "x": 183,
-        "y": 84
+        "x": 380,
+        "y": 180
       },
       "lampBounds": {
         "minX": 65,

@@ -36,6 +36,23 @@ ExportChecks.Test();
 int failed = 0;
 foreach (var level in levels)
 {
+    var idle = new Run(level);
+    for (int tick=0; tick<=30*60; tick++)
+    {
+        var bridge = Array.Find(idle.Bridges,b => b.Solid);
+        var sensor = Array.Find(idle.Switches,s => s.Done || s.Gate.Open);
+        if (bridge!=null || sensor!=null || idle.PortalReady)
+        {
+            Console.WriteLine($"FAIL idle {level.id} at frame {tick}: {bridge?.Gap.id} {sensor?.Data.id}");
+            failed++;
+            break;
+        }
+        idle.Step(1f/60,0);
+    }
+}
+if (failed==0) Console.WriteLine("PASS all 20 levels idle for 30 seconds without automatic bridges, gates or portals");
+foreach (var level in levels)
+{
     var run = new Run(level);
     try
     {
