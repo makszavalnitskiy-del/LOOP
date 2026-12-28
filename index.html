@@ -16,12 +16,13 @@
   <link rel="apple-touch-icon" href="./assets/loop-icon.jpg">
   <link rel="manifest" href="./site.webmanifest">
   <link rel="stylesheet" href="./style.css">
-  <script src="https://yandex.ru/games/sdk/v2"></script>
+  <link rel="preload" href="./assets/world/title.webp" as="image">
   <script defer src="./vendor/phaser.min.js"></script>
 </head>
 <body>
   <main id="game-shell">
     <div id="game" aria-label="Игровое поле LOOP"></div>
+    <div id="menu-screen" hidden></div>
     <div id="orientation-screen" role="status" aria-live="polite">
       <div class="orientation-card">
         <div class="orientation-phone" aria-hidden="true"></div>

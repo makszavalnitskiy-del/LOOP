@@ -21,6 +21,7 @@ if (!fs.existsSync(phaserTarget) && fs.existsSync(phaserSource)) {
 }
 const required = [
   "index.html", "site.webmanifest", "assets/app-icon.svg", "style.css", "src",
+  "assets/world/title.webp", "assets/world/valley.webp", "assets/world/stone.webp",
   "assets", "vendor/phaser.min.js", "assets/fonts/fontsource/wght.css"
 ];
 const excluded = new Set([".git", "node_modules", "tests", "README.md", "package.json", "package-lock.json", "dist", "loop-yandex.zip"]);
