@@ -588,8 +588,9 @@ export class GameScene extends Phaser.Scene {
     this.lamp.add(lampGraphic);
     this.tweens.add({ targets: lampGraphic, angle: 360, duration: 9000, repeat: -1 });
     this.lamp.setSize(58, 58);
-    // Generous circular hit area: the bright center and the whole orb are easy to grab.
-    this.lamp.setInteractive(new Phaser.Geom.Circle(0, 0, 46), Phaser.Geom.Circle.Contains);
+    // InputManager adds the container's display origin before testing the point.
+    const { displayOriginX, displayOriginY } = this.lamp;
+    this.lamp.setInteractive(new Phaser.Geom.Circle(displayOriginX, displayOriginY, 46), Phaser.Geom.Circle.Contains);
     this.lampPointer = null;
     this.lampDragPointerId = null;
     this.lamp.on("pointerdown", pointer => {

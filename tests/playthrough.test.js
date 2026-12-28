@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import World from "phaser/src/physics/arcade/World.js";
 import Body from "phaser/src/physics/arcade/Body.js";
 import StaticBody from "phaser/src/physics/arcade/StaticBody.js";
+import Circle from "phaser/src/geom/circle/Circle.js";
 import Rectangle from "phaser/src/geom/rectangle/Rectangle.js";
 import RectangleToRectangle from "phaser/src/geom/intersects/RectangleToRectangle.js";
 import Vector2 from "phaser/src/math/Vector2.js";
@@ -17,7 +18,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
 globalThis.Phaser = {
   Scene: class {},
   Math: { Clamp, Linear, Vector2, Distance: { Between }, Between: () => 0 },
-  Geom: { Rectangle, Point: Vector2, Intersects: { RectangleToRectangle } },
+  Geom: { Circle, Rectangle, Point: Vector2, Intersects: { RectangleToRectangle } },
   BlendModes: { ADD: 1 }
 };
 const { GameScene } = await import("../src/scenes/GameScene.js");
@@ -221,4 +222,29 @@ test("finale retry retains the memory sensor, then allows the heart leap", () =>
   assert.equal(retry.sensorObjects[0].activated, true);
   solve(retry);
   assert.equal(retry.finalPhase, 3);
+});
+
+test("lamp hit area covers its center and all edges at phone and desktop zoom", () => {
+  const scene = setup(LEVELS[0]);
+  scene.textures.exists = () => true;
+  scene.add.container = (x, y) => Object.assign(new Display(x, y), {
+    setInteractive(hitArea) { this.input = { hitArea }; return this; },
+    on: noop
+  });
+  scene.createLamp();
+  scene.horizon = new Display();
+  scene.cameras.main = { setViewport: noop, setZoom: noop, setBounds: noop, centerOn: noop };
+  scene.uiCamera.setViewport = noop;
+  const lamp = scene.lamp;
+  for (const [width, height] of [[844, 390], [568, 320], [1366, 768]]) {
+    scene.layoutWorld(width, height);
+    const zoom = height / scene.level.world.height;
+    // Phaser InputManager normalizes the pointer by the display origin before hit testing.
+    const hit = (x, y) => lamp.input.hitArea.contains(lamp.displayOriginX + x / zoom, lamp.displayOriginY + y / zoom);
+    assert.ok(hit(0, 0), "the center of the flame is interactive");
+    for (const [x, y] of [[24, 0], [-24, 0], [0, -24], [0, 24], [16, 16], [-16, -16]]) {
+      assert.ok(hit(x, y), "the grab area extends equally in every direction");
+    }
+    assert.ok(!hit(68, 0), "distant clicks do not move the lamp");
+  }
 });
